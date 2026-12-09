@@ -1,14 +1,14 @@
 {
   "files": {
     "main.css": "/static/css/main.38165c70.css",
-    "main.js": "/static/js/main.e21fef51.js",
+    "main.js": "/static/js/main.a3fd7d9f.js",
     "static/media/uberVideo.mov": "/static/media/uberVideo.291486316393211e10dd.mov",
     "static/media/uberMac.zip": "/static/media/uberMac.bf144fb64260cb4e9f24.zip",
     "static/media/uberPrinciple.prd": "/static/media/uberPrinciple.ad9e6ee917e43f1b9393.prd",
     "static/media/jupyter_brand_guide.pdf": "/static/media/jupyter_brand_guide.1734a733c6962c688ac0.pdf",
     "static/media/macbookMockup.jpg": "/static/media/macbookMockup.c8029b26aa124f2e9d98.jpg",
     "static/media/shadowingSession.png": "/static/media/shadowingSession.361de8b4a255ce8061bc.png",
-    "static/media/resume.pdf": "/static/media/resume.12731341a2787bea550b.pdf",
+    "static/media/resume.pdf": "/static/media/resume.ea325879b159056a9b7c.pdf",
     "static/media/playlistView.png": "/static/media/playlistView.04617f894f7d3744f2d6.png",
     "static/media/maestroLogo.png": "/static/media/maestroLogo.55c1536c39ebaa3df682.png",
     "static/media/crescLogo.png": "/static/media/crescLogo.a9caf70995936092a5bb.png",
@@ -140,10 +140,10 @@
     "static/media/triangle.svg": "/static/media/triangle.4bbab2a8f3c6b8a44857d8b0534d62fd.svg",
     "static/media/square.svg": "/static/media/square.7401ef4de22cecd307233b9c9be4a191.svg",
     "main.38165c70.css.map": "/static/css/main.38165c70.css.map",
-    "main.e21fef51.js.map": "/static/js/main.e21fef51.js.map"
+    "main.a3fd7d9f.js.map": "/static/js/main.a3fd7d9f.js.map"
   },
   "entrypoints": [
     "static/css/main.38165c70.css",
-    "static/js/main.e21fef51.js"
+    "static/js/main.a3fd7d9f.js"
   ]
 }
