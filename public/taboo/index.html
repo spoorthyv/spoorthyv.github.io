@@ -231,6 +231,27 @@
   .library .lib-text { flex: 1; min-width: 0; }
   .library .lib-theme { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .library .lib-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  /* Teams */
+  .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .team-box {
+    background: var(--card); border: 2px solid var(--line); border-top: 6px solid var(--tc);
+    border-radius: 14px; padding: 8px 10px 10px; min-width: 0;
+  }
+  .team-box input {
+    width: 100%; border: 0; outline: none; background: transparent; font-weight: 800; font-size: 17px;
+    color: var(--tc); padding: 4px 0 6px;
+  }
+  .team-box .chips { margin-top: 2px; gap: 6px; }
+  .team-box .chip { padding: 6px 6px 6px 10px; font-size: 15px; max-width: 100%; }
+  .team-box .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .team-box .none { color: var(--muted); font-size: 14px; padding: 6px 0; }
+  .teams-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }
+  .teams-foot p { margin: 0; font-size: 13px; color: var(--muted); }
+  .teams-foot button { color: var(--purple); font-weight: 700; font-size: 15px; padding: 6px 2px; white-space: nowrap; }
+  .team-tag { font-weight: 800; font-size: 18px; margin: 0 0 6px; }
+  .scores li.team-row { flex-wrap: wrap; box-shadow: inset 8px 0 0 var(--tc); padding-left: 24px; font-size: 20px; }
+  .scores li.team-row .score { font-size: 26px; }
+  .scores .members { width: 100%; font-size: 14px; color: var(--muted); font-weight: 600; padding-left: 38px; margin-top: 2px; }
   .library .lib-del {
     width: 32px; height: 32px; border-radius: 50%; background: var(--bg); color: var(--muted);
     font-size: 18px; display: inline-flex; align-items: center; justify-content: center; flex: none;
@@ -249,12 +270,25 @@
     <button class="btn small" id="resumeBtn">Resume</button>
   </div>
 
+  <label class="field-label">How are you playing?</label>
+  <div class="seg" id="modeSeg">
+    <button data-m="solo">Free-for-all</button>
+    <button data-m="teams">Two teams</button>
+  </div>
+
   <label class="field-label" for="playerInput">Who's playing?</label>
   <form class="row" id="playerForm" autocomplete="off">
     <input class="input" id="playerInput" placeholder="Add a name" maxlength="24" enterkeyhint="done">
     <button class="btn small" type="submit">Add</button>
   </form>
   <div class="chips" id="playerChips"></div>
+  <div id="teamsWrap" style="display:none">
+    <div class="teams" id="teamsBox"></div>
+    <div class="teams-foot">
+      <p>Tap a name to switch teams.</p>
+      <button id="shuffleTeamsBtn">Shuffle teams</button>
+    </div>
+  </div>
 
   <label class="field-label" for="themeInput">Theme</label>
   <input class="input" id="themeInput" placeholder="e.g. 90s movies, food, Bay Area, Harry Potter" maxlength="120" enterkeyhint="done">
@@ -301,6 +335,7 @@
 <!-- ============ READY ============ -->
 <section class="screen" id="ready">
   <div class="center">
+    <p class="team-tag" id="readyTeam"></p>
     <p class="pass-to">Pass the phone to</p>
     <div class="big-name" id="readyName"></div>
     <p class="meta" id="readyMeta"></p>
@@ -387,6 +422,10 @@
 
   // ---------- State ----------
   var setup = load(LS_SETUP) || { players: [], theme: '', seconds: 60 };
+  setup.mode = setup.mode || 'solo';
+  setup.team = setup.team || {};                 // player name -> 0 or 1
+  setup.teamNames = setup.teamNames || ['Team 1', 'Team 2'];
+  var TEAM_COLORS = ['#6f74ff', '#f78f40'];
   var game = null;      // { theme, seconds, players:[{name,score}], deck:[{word,taboo}], turn, totalCards }
   var turn = null;      // { results:[{card,result}], card, remaining, timerId, paused, endsAt }
   var abortCtrl = null;
@@ -516,11 +555,29 @@
   });
 
   // ---------- Setup screen ----------
+  function teamOf(name) { return setup.team[name] === 1 ? 1 : 0; }
+  function teamMembers(t) { return setup.players.filter(function (p) { return teamOf(p) === t; }); }
+  function renderTeams() {
+    $('teamsBox').innerHTML = [0, 1].map(function (t) {
+      var members = teamMembers(t);
+      return '<div class="team-box" style="--tc:' + TEAM_COLORS[t] + '">' +
+        '<input data-team-name="' + t + '" value="' + esc(setup.teamNames[t]) + '" maxlength="20" aria-label="Team ' + (t + 1) + ' name">' +
+        '<div class="chips">' + (members.length ? members.map(function (p) {
+          var i = setup.players.indexOf(p);
+          return '<span class="chip"><span data-move="' + i + '">' + esc(p) + '</span><button data-i="' + i + '" aria-label="Remove ' + esc(p) + '">×</button></span>';
+        }).join('') : '<div class="none">No one yet</div>') + '</div></div>';
+    }).join('');
+  }
   function renderSetup() {
-    var chips = $('playerChips');
-    chips.innerHTML = setup.players.map(function (p, i) {
+    var teams = setup.mode === 'teams';
+    var modeBtns = $('modeSeg').querySelectorAll('button');
+    for (var m = 0; m < modeBtns.length; m++) modeBtns[m].classList.toggle('on', modeBtns[m].dataset.m === setup.mode);
+    $('playerChips').style.display = teams ? 'none' : '';
+    $('teamsWrap').style.display = teams ? '' : 'none';
+    $('playerChips').innerHTML = setup.players.map(function (p, i) {
       return '<span class="chip">' + esc(p) + '<button data-i="' + i + '" aria-label="Remove ' + esc(p) + '">×</button></span>';
     }).join('');
+    renderTeams();
     $('themeInput').value = setup.theme || '';
     var btns = $('timeSeg').querySelectorAll('button');
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', +btns[i].dataset.s === setup.seconds);
@@ -542,6 +599,7 @@
     name = name.trim().replace(/\s+/g, ' ');
     if (!name) return;
     if (setup.players.some(function (p) { return p.toLowerCase() === name.toLowerCase(); })) return;
+    setup.team[name] = teamMembers(1).length < teamMembers(0).length ? 1 : 0;
     setup.players.push(name);
     save(LS_SETUP, setup);
     renderSetup();
@@ -559,12 +617,43 @@
     $('playerInput').value = '';
     $('playerInput').focus();
   });
-  $('playerChips').addEventListener('click', function (e) {
+  function removePlayerClick(e) {
     var b = e.target.closest('button[data-i]');
-    if (!b) return;
-    setup.players.splice(+b.dataset.i, 1);
+    if (b) {
+      var name = setup.players.splice(+b.dataset.i, 1)[0];
+      delete setup.team[name];
+      save(LS_SETUP, setup);
+      renderSetup();
+      return;
+    }
+    var mv = e.target.closest('[data-move]');
+    if (mv) {
+      var p = setup.players[+mv.dataset.move];
+      setup.team[p] = 1 - teamOf(p);
+      save(LS_SETUP, setup);
+      renderTeams();
+    }
+  }
+  $('playerChips').addEventListener('click', removePlayerClick);
+  $('teamsBox').addEventListener('click', removePlayerClick);
+  $('teamsBox').addEventListener('input', function (e) {
+    var t = e.target.dataset.teamName;
+    if (t === undefined) return;
+    setup.teamNames[+t] = e.target.value;
     save(LS_SETUP, setup);
+  });
+  $('modeSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    setup.mode = b.dataset.m;
+    save(LS_SETUP, setup);
+    setupError('');
     renderSetup();
+  });
+  $('shuffleTeamsBtn').addEventListener('click', function () {
+    shuffle(setup.players.slice()).forEach(function (p, i) { setup.team[p] = i % 2; });
+    save(LS_SETUP, setup);
+    renderTeams();
   });
   $('themeInput').addEventListener('input', function () { setup.theme = this.value; save(LS_SETUP, setup); renderActions(); });
   $('timeSeg').addEventListener('click', function (e) {
@@ -593,7 +682,9 @@
     if (key) localStorage.setItem(LS_KEY, key);
     setup.theme = $('themeInput').value.trim();
     save(LS_SETUP, setup);
-    if (setup.players.length < 2) { setupError('Add at least 2 players.'); return null; }
+    if (setup.mode === 'teams') {
+      if (teamMembers(0).length < 2 || teamMembers(1).length < 2) { setupError('Each team needs at least 2 players.'); return null; }
+    } else if (setup.players.length < 2) { setupError('Add at least 2 players.'); return null; }
     if (!setup.theme) { setupError('Pick a theme.'); return null; }
     setupError('');
     return { key: key };
@@ -773,19 +864,50 @@
     game = {
       theme: theme,
       seconds: setup.seconds,
-      players: setup.players.map(function (n) { return { name: n, score: 0 }; }),
+      mode: setup.mode,
+      players: setup.players.map(function (n) { return { name: n, score: 0, team: teamOf(n) }; }),
       deck: shuffle(cards),
       totalCards: cards.length,
       turn: 0
     };
+    if (game.mode === 'teams') {
+      game.teams = [0, 1].map(function (t) {
+        return { name: (setup.teamNames[t] || '').trim() || 'Team ' + (t + 1), color: TEAM_COLORS[t], members: teamMembers(t), score: 0, next: 0 };
+      });
+    }
     save(LS_GAME, game);
     showReady();
   }
-  function currentPlayer() { return game.players[game.turn % game.players.length]; }
+  function isTeams() { return game.mode === 'teams'; }
+  // Teams take turns; within a team, the clue-giver rotates.
+  function currentTeam() { return isTeams() ? game.teams[game.turn % 2] : null; }
+  function playerByName(n) { return game.players.filter(function (p) { return p.name === n; })[0]; }
+  function currentPlayer() {
+    if (!isTeams()) return game.players[game.turn % game.players.length];
+    var t = currentTeam();
+    return playerByName(t.members[t.next % t.members.length]);
+  }
+  function joinNames(names) {
+    return names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
+  }
 
   function showReady() {
-    $('readyName').textContent = currentPlayer().name;
-    $('readyMeta').textContent = game.seconds + ' seconds · ' + game.deck.length + ' words left';
+    var p = currentPlayer();
+    $('readyName').textContent = p.name;
+    var meta = game.seconds + ' seconds · ' + game.deck.length + ' words left';
+    if (isTeams()) {
+      var t = currentTeam(), other = game.teams[(game.turn + 1) % 2];
+      var guessers = t.members.filter(function (n) { return n !== p.name; });
+      $('readyTeam').textContent = t.name;
+      $('readyTeam').style.color = t.color;
+      $('readyName').style.color = t.color;
+      meta = joinNames(guessers) + ' guess' + (guessers.length === 1 ? 'es' : '') + '. ' + other.name + ', watch for taboo words!\n' + meta;
+    } else {
+      $('readyTeam').textContent = '';
+      $('readyName').style.color = '';
+    }
+    $('readyMeta').textContent = meta;
+    $('readyMeta').style.whiteSpace = 'pre-line';
     show('ready');
   }
   $('goBtn').addEventListener('click', function () { unlockAudio(); startTurn(); });
@@ -794,6 +916,7 @@
   function startTurn() {
     turn = { results: [], card: null, remaining: game.seconds, paused: false, endsAt: Date.now() + game.seconds * 1000 };
     $('turnWho').textContent = currentPlayer().name;
+    $('cardWord').style.background = isTeams() ? currentTeam().color : '';
     $('card').classList.remove('paused');
     drawCard();
     renderTurn();
@@ -923,7 +1046,9 @@
   });
 
   $('confirmBtn').addEventListener('click', function () {
-    currentPlayer().score += turnPoints();
+    var pts = turnPoints();
+    currentPlayer().score += pts;
+    if (isTeams()) { currentTeam().score += pts; currentTeam().next++; }
     turn = null;
     game.turn++;
     save(LS_GAME, game);
@@ -931,7 +1056,20 @@
     showBoard(true);
   });
 
+  function teamHTML(highlightNext) {
+    var next = highlightNext ? currentTeam() : null;
+    var sorted = game.teams.slice().sort(function (a, b) { return b.score - a.score; });
+    return sorted.map(function (t, i) {
+      var leader = t.score === sorted[0].score && t.score > 0 && sorted[0].score !== sorted[1].score;
+      var members = t.members.map(function (n) { return esc(n) + ' ' + fmtPts(playerByName(n).score); }).join(' · ');
+      return '<li class="team-row ' + (leader ? 'first ' : '') + (t === next ? 'next' : '') + '" style="--tc:' + t.color + '">' +
+        '<span class="rank">' + (i + 1) + '</span><span class="name">' + esc(t.name) +
+        (t === next ? ' <small style="color:var(--purple)">· up next</small>' : '') +
+        '</span><span class="score">' + t.score + '</span><div class="members">' + members + '</div></li>';
+    }).join('');
+  }
   function rankedHTML(highlightNext) {
+    if (isTeams()) return teamHTML(highlightNext);
     var next = highlightNext ? currentPlayer() : null;
     var sorted = game.players.slice().sort(function (a, b) { return b.score - a.score; });
     var top = sorted[0].score;
@@ -955,7 +1093,7 @@
   });
 
   function showOver() {
-    var sorted = game.players.slice().sort(function (a, b) { return b.score - a.score; });
+    var sorted = (isTeams() ? game.teams : game.players).slice().sort(function (a, b) { return b.score - a.score; });
     var winners = sorted.filter(function (p) { return p.score === sorted[0].score; });
     $('winnerText').textContent = winners.length > 1
       ? 'Tie: ' + winners.map(function (p) { return p.name; }).join(' & ')
@@ -967,7 +1105,7 @@
   }
   $('rematchBtn').addEventListener('click', function () { game = null; renderSetup(); show('setup'); $('themeInput').focus(); });
   $('newGameBtn').addEventListener('click', function () {
-    game = null; setup.players = []; setup.theme = ''; save(LS_SETUP, setup); renderSetup(); show('setup');
+    game = null; setup.players = []; setup.team = {}; setup.theme = ''; save(LS_SETUP, setup); renderSetup(); show('setup');
   });
 
   // Pause automatically if the phone locks or the tab is hidden mid-turn.
