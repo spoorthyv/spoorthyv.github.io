@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#6f74ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Taboo</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root {
+    --purple: #6f74ff;
+    --blue: #4676fd;
+    --green: #20b376;
+    --red: #ef5b4c;
+    --orange: #f78f40;
+    --ink: #1d1d2b;
+    --muted: #7a7a8c;
+    --line: #e6e6ef;
+    --bg: #f5f5fa;
+    --card: #ffffff;
+    --radius: 18px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  .screen {
+    display: none;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: calc(20px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
+    max-width: 520px;
+    margin: 0 auto;
+    flex-direction: column;
+  }
+  .screen.active { display: flex; }
+
+  h1 { font-size: 40px; margin: 8px 0 4px; letter-spacing: -1px; }
+  h1 .dot { color: var(--purple); }
+  h2 { font-size: 26px; margin: 0 0 8px; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); margin: 0 0 22px; line-height: 1.4; }
+  label.field-label {
+    display: block; font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--muted); margin: 22px 0 8px;
+  }
+  .input {
+    width: 100%; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--line);
+    background: var(--card); font-size: 17px; outline: none; transition: border-color .15s;
+  }
+  .input:focus { border-color: var(--purple); }
+  .row { display: flex; gap: 10px; }
+  .row .input { flex: 1; min-width: 0; }
+
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 16px 20px; border-radius: 16px; font-size: 18px; font-weight: 700;
+    background: var(--purple); color: #fff; width: 100%;
+    transition: transform .08s, opacity .15s, filter .15s;
+    user-select: none; -webkit-user-select: none;
+  }
+  .btn:active { transform: scale(0.97); filter: brightness(0.95); }
+  .btn:disabled { opacity: .4; pointer-events: none; }
+  .btn.small { width: auto; padding: 14px 18px; font-size: 16px; }
+  .btn.ghost { background: transparent; color: var(--muted); font-weight: 600; }
+  .btn.light { background: var(--card); color: var(--ink); border: 2px solid var(--line); }
+  .btn.green { background: var(--green); }
+  .btn.red { background: var(--red); }
+  .btn.grey { background: #dcdce6; color: var(--ink); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 8px 8px 14px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 999px; font-weight: 600;
+  }
+  .chip button {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--bg); color: var(--muted);
+    font-size: 16px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .seg { display: flex; gap: 8px; }
+  .seg button {
+    flex: 1; padding: 12px 0; border-radius: 12px; background: var(--card);
+    border: 2px solid var(--line); font-weight: 700; font-size: 16px;
+  }
+  .seg button.on { border-color: var(--purple); background: var(--purple); color: #fff; }
+
+  details.key {
+    margin-top: 22px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 4px 16px;
+  }
+  details.key summary { padding: 12px 0; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+  details.key summary::-webkit-details-marker { display: none; }
+  details.key .hint { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 0 0 10px; }
+  details.key .input { margin-bottom: 14px; font-size: 15px; }
+  .status-ok { color: var(--green); }
+  .status-missing { color: var(--red); }
+
+  .spacer { flex: 1; min-height: 24px; }
+  .error {
+    background: #fde9e7; color: #a5281b; padding: 12px 14px; border-radius: 12px;
+    margin-top: 16px; font-size: 15px; line-height: 1.4; display: none;
+  }
+  .error.show { display: block; }
+  .resume {
+    background: var(--card); border: 2px solid var(--purple); border-radius: 16px; padding: 14px 16px;
+    display: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px;
+  }
+  .resume.show { display: flex; }
+  .resume p { margin: 0; font-size: 15px; line-height: 1.35; }
+  .resume b { display: block; }
+
+  /* Loading */
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .loader {
+    width: 72px; height: 72px; border-radius: 50%;
+    border: 7px solid var(--line); border-top-color: var(--purple);
+    animation: spin 0.9s linear infinite; margin-bottom: 28px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .progress { width: 100%; max-width: 280px; height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 18px 0 8px; }
+  .progress > div { height: 100%; width: 0; background: var(--purple); transition: width .3s; }
+  .loading-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Ready */
+  .pass-to { font-size: 18px; color: var(--muted); margin: 0; }
+  .big-name { font-size: 52px; font-weight: 800; letter-spacing: -1.5px; margin: 6px 0 14px; word-break: break-word; }
+  .meta { color: var(--muted); font-size: 15px; }
+
+  /* Turn */
+  #turn { padding-top: calc(12px + var(--safe-top)); }
+  .turn-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .turn-top .who { font-weight: 700; font-size: 17px; max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .turn-top .pts { font-weight: 700; font-size: 17px; text-align: right; max-width: 34%; font-variant-numeric: tabular-nums; }
+  .timer {
+    font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums;
+    padding: 6px 16px; border-radius: 999px; background: var(--card); border: 2px solid var(--line);
+    min-width: 96px; text-align: center;
+  }
+  .timer.low { color: #fff; background: var(--red); border-color: var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+
+  .taboo-card {
+    flex: 1; margin: 16px 0; background: var(--card); border-radius: 26px;
+    box-shadow: 0 10px 30px rgba(40, 40, 90, .08); overflow: hidden;
+    display: flex; flex-direction: column; position: relative;
+  }
+  .taboo-card .target {
+    background: var(--purple); color: #fff; padding: 30px 20px; text-align: center;
+    font-size: 38px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.1; word-break: break-word;
+  }
+  .taboo-card ul {
+    list-style: none; margin: 0; padding: 14px 20px; flex: 1;
+    display: flex; flex-direction: column; justify-content: space-evenly;
+  }
+  .taboo-card li {
+    text-align: center; font-size: 26px; font-weight: 700; color: var(--ink);
+    padding: 8px 0; border-bottom: 2px dashed var(--line);
+  }
+  .taboo-card li:last-child { border-bottom: 0; }
+  .taboo-card .label {
+    text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 2px; color: var(--red); padding-top: 14px;
+  }
+  .taboo-card.flash-green { animation: flashG .35s; }
+  .taboo-card.flash-red { animation: flashR .35s; }
+  .taboo-card.flash-grey { animation: flashS .3s; }
+  @keyframes flashG { 0% { box-shadow: 0 0 0 6px var(--green); } 100% { box-shadow: 0 10px 30px rgba(40,40,90,.08); } }
+  @keyframes flashR { 0% { box-shadow: 0 0 0 6px var(--red); } 100% { box-shadow: 0 10px 30px rgba(40,40,90,.08); } }
+  @keyframes flashS { 0% { transform: translateX(0); } 40% { transform: translateX(-14px); } 100% { transform: translateX(0); } }
+
+  .paused-cover {
+    position: absolute; inset: 0; background: var(--card); display: none;
+    align-items: center; justify-content: center; flex-direction: column; gap: 6px;
+    font-size: 26px; font-weight: 800;
+  }
+  .paused-cover small { font-size: 15px; color: var(--muted); font-weight: 600; }
+  .paused .paused-cover { display: flex; }
+
+  .actions { display: grid; grid-template-columns: 1fr 0.8fr 1fr; gap: 10px; }
+  .actions .btn { flex-direction: column; gap: 2px; padding: 18px 6px; font-size: 18px; min-height: 84px; }
+  .actions .btn span { font-size: 13px; font-weight: 600; opacity: .85; }
+  .turn-foot { display: flex; justify-content: space-between; margin-top: 8px; }
+  .turn-foot button { color: var(--muted); font-size: 14px; font-weight: 600; padding: 8px 4px; }
+
+  /* Summary */
+  .result-list { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 8px; }
+  .result-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--card); border-radius: 14px; padding: 12px 14px; font-weight: 600; font-size: 17px;
+    border: 2px solid var(--line); cursor: pointer; user-select: none;
+  }
+  .badge { font-size: 13px; font-weight: 800; padding: 5px 10px; border-radius: 99px; white-space: nowrap; }
+  .badge.correct { background: #dcf5ea; color: #157a50; }
+  .badge.taboo { background: #fde3e0; color: #b83325; }
+  .badge.skip { background: #ececf2; color: var(--muted); }
+  .turn-total { font-size: 48px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -1px; }
+  .tip { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+  .empty { color: var(--muted); text-align: center; padding: 20px 0; }
+
+  /* Scoreboard */
+  .scores { list-style: none; padding: 0; margin: 8px 0 20px; display: flex; flex-direction: column; gap: 8px; }
+  .scores li {
+    display: flex; align-items: center; gap: 12px; background: var(--card);
+    border-radius: 14px; padding: 14px 16px; font-size: 18px; font-weight: 600; border: 2px solid var(--line);
+  }
+  .scores li.next { border-color: var(--purple); }
+  .scores .rank { width: 26px; color: var(--muted); font-weight: 800; }
+  .scores .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scores .score { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .scores li.first { background: #fff7e6; border-color: #ffd27a; }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+  .trophy { font-size: 64px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ SETUP ============ -->
+<section class="screen" id="setup">
+  <h1>Taboo<span class="dot">.</span></h1>
+  <p class="sub">Describe the word without saying it, or any of the words under it.</p>
+
+  <div class="resume" id="resumeBox">
+    <p><b>Game in progress</b><span id="resumeInfo"></span></p>
+    <button class="btn small" id="resumeBtn">Resume</button>
+  </div>
+
+  <label class="field-label" for="playerInput">Who's playing?</label>
+  <form class="row" id="playerForm" autocomplete="off">
+    <input class="input" id="playerInput" placeholder="Add a name" maxlength="24" enterkeyhint="done">
+    <button class="btn small" type="submit">Add</button>
+  </form>
+  <div class="chips" id="playerChips"></div>
+
+  <label class="field-label" for="themeInput">Theme</label>
+  <input class="input" id="themeInput" placeholder="e.g. 90s movies, food, Bay Area, Harry Potter" maxlength="120" enterkeyhint="done">
+
+  <label class="field-label">Seconds per turn</label>
+  <div class="seg" id="timeSeg">
+    <button data-s="30">30</button>
+    <button data-s="60">60</button>
+    <button data-s="90">90</button>
+    <button data-s="120">120</button>
+  </div>
+
+  <details class="key" id="keyDetails">
+    <summary><span>Claude API key</span><span id="keyStatus"></span></summary>
+    <p class="hint">Words are written by Claude, so this page needs an Anthropic API key (from console.anthropic.com). It's saved only in this browser on this phone and sent only to api.anthropic.com.</p>
+    <input class="input" id="keyInput" type="password" placeholder="sk-ant-..." autocomplete="off" autocapitalize="off" spellcheck="false">
+  </details>
+
+  <div class="error" id="setupError"></div>
+  <div class="spacer"></div>
+  <button class="btn" id="startBtn">Generate 100 words</button>
+</section>
+
+<!-- ============ LOADING ============ -->
+<section class="screen" id="loading">
+  <div class="center">
+    <div class="loader"></div>
+    <h2>Claude is writing your cards</h2>
+    <p class="sub" id="loadingTheme" style="margin:0"></p>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="loading-count" id="loadingCount">Getting started…</div>
+  </div>
+  <button class="btn ghost" id="cancelLoadBtn">Cancel</button>
+</section>
+
+<!-- ============ READY ============ -->
+<section class="screen" id="ready">
+  <div class="center">
+    <p class="pass-to">Pass the phone to</p>
+    <div class="big-name" id="readyName"></div>
+    <p class="meta" id="readyMeta"></p>
+  </div>
+  <div class="stack">
+    <button class="btn" id="goBtn">Start turn</button>
+    <button class="btn ghost" id="readyScoresBtn">Scores</button>
+  </div>
+</section>
+
+<!-- ============ TURN ============ -->
+<section class="screen" id="turn">
+  <div class="turn-top">
+    <div class="who" id="turnWho"></div>
+    <button class="timer" id="timer" aria-label="Pause">60</button>
+    <div class="pts" id="turnPts">0</div>
+  </div>
+  <div class="taboo-card" id="card">
+    <div class="target" id="cardWord"></div>
+    <div class="label">DON'T SAY</div>
+    <ul id="cardTaboo"></ul>
+    <div class="paused-cover">Paused<small>Tap the timer to resume</small></div>
+  </div>
+  <div class="actions">
+    <button class="btn red" id="tabooBtn">Taboo<span>−1</span></button>
+    <button class="btn grey" id="skipBtn">Skip<span>free</span></button>
+    <button class="btn green" id="correctBtn">Got it<span>+1</span></button>
+  </div>
+  <div class="turn-foot">
+    <button id="undoBtn">↶ Undo</button>
+    <button id="endTurnBtn">End turn</button>
+  </div>
+</section>
+
+<!-- ============ SUMMARY ============ -->
+<section class="screen" id="summary">
+  <p class="pass-to" id="summaryTitle">Time's up!</p>
+  <div class="turn-total" id="summaryTotal"></div>
+  <p class="tip">Tap a word to fix a mistake.</p>
+  <ul class="result-list" id="resultList"></ul>
+  <div class="spacer"></div>
+  <button class="btn" id="confirmBtn">Save score</button>
+</section>
+
+<!-- ============ SCOREBOARD ============ -->
+<section class="screen" id="board">
+  <h2 id="boardTitle">Scores</h2>
+  <p class="sub" id="boardSub"></p>
+  <ul class="scores" id="scoreList"></ul>
+  <div class="spacer"></div>
+  <div class="stack">
+    <button class="btn" id="nextBtn">Next turn</button>
+    <button class="btn ghost" id="endGameBtn">End game</button>
+  </div>
+</section>
+
+<!-- ============ GAME OVER ============ -->
+<section class="screen" id="over">
+  <div style="text-align:center">
+    <div class="trophy">🏆</div>
+    <h2 id="winnerText"></h2>
+    <p class="sub" id="overSub"></p>
+  </div>
+  <ul class="scores" id="finalList"></ul>
+  <div class="spacer"></div>
+  <div class="stack">
+    <button class="btn" id="rematchBtn">New game, same players</button>
+    <button class="btn ghost" id="newGameBtn">Start over</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Config ----------
+  var MODEL = 'claude-opus-5-5';
+  var CARD_COUNT = 100;
+  var TABOO_COUNT = 5;
+  var LS_KEY = 'taboo.apiKey';
+  var LS_SETUP = 'taboo.setup';
+  var LS_GAME = 'taboo.game';
+
+  // ---------- State ----------
+  var setup = load(LS_SETUP) || { players: [], theme: '', seconds: 60 };
+  var game = null;      // { theme, seconds, players:[{name,score}], deck:[{word,taboo}], turn, totalCards }
+  var turn = null;      // { results:[{card,result}], card, remaining, timerId, paused, endsAt }
+  var abortCtrl = null;
+  var wakeLock = null;
+
+  // ---------- Helpers ----------
+  function $(id) { return document.getElementById(id); }
+  function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function show(id) {
+    var screens = document.querySelectorAll('.screen');
+    for (var i = 0; i < screens.length; i++) screens[i].classList.toggle('active', screens[i].id === id);
+    window.scrollTo(0, 0);
+  }
+  function fmtPts(n) { return (n > 0 ? '+' : '') + n; }
+  function buzz(pattern) { if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} } }
+
+  var audioCtx = null;
+  function beep(freq, dur, when) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      var t = audioCtx.currentTime + (when || 0);
+      o.frequency.value = freq; o.type = 'sine';
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function unlockAudio() { beep(440, 0.01); }
+
+  function requestWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
+  }
+  function releaseWakeLock() { if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; } }
+
+  // ---------- Setup screen ----------
+  function renderSetup() {
+    var chips = $('playerChips');
+    chips.innerHTML = setup.players.map(function (p, i) {
+      return '<span class="chip">' + esc(p) + '<button data-i="' + i + '" aria-label="Remove ' + esc(p) + '">×</button></span>';
+    }).join('');
+    $('themeInput').value = setup.theme || '';
+    var btns = $('timeSeg').querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', +btns[i].dataset.s === setup.seconds);
+    var key = localStorage.getItem(LS_KEY) || '';
+    $('keyInput').value = key;
+    $('keyStatus').innerHTML = key ? '<span class="status-ok">Saved ✓</span>' : '<span class="status-missing">Needed</span>';
+    $('keyDetails').open = !key;
+
+    var saved = load(LS_GAME);
+    if (saved && saved.deck && saved.deck.length) {
+      $('resumeInfo').textContent = '"' + saved.theme + '" · ' + saved.deck.length + ' words left';
+      $('resumeBox').classList.add('show');
+    } else {
+      $('resumeBox').classList.remove('show');
+    }
+  }
+  function addPlayer(name) {
+    name = name.trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    if (setup.players.some(function (p) { return p.toLowerCase() === name.toLowerCase(); })) return;
+    setup.players.push(name);
+    save(LS_SETUP, setup);
+    renderSetup();
+  }
+  function setupError(msg) {
+    var el = $('setupError');
+    el.textContent = msg || '';
+    el.classList.toggle('show', !!msg);
+  }
+
+  $('playerForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    // Allow "Ana, Ben, Cy" in one go.
+    $('playerInput').value.split(',').forEach(addPlayer);
+    $('playerInput').value = '';
+    $('playerInput').focus();
+  });
+  $('playerChips').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-i]');
+    if (!b) return;
+    setup.players.splice(+b.dataset.i, 1);
+    save(LS_SETUP, setup);
+    renderSetup();
+  });
+  $('themeInput').addEventListener('input', function () { setup.theme = this.value; save(LS_SETUP, setup); });
+  $('timeSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    setup.seconds = +b.dataset.s;
+    save(LS_SETUP, setup);
+    renderSetup();
+  });
+  $('keyInput').addEventListener('change', function () {
+    var v = this.value.trim();
+    if (v) localStorage.setItem(LS_KEY, v); else localStorage.removeItem(LS_KEY);
+    renderSetup();
+  });
+  $('resumeBtn').addEventListener('click', function () {
+    game = load(LS_GAME);
+    if (!game) return renderSetup();
+    showReady();
+  });
+
+  $('startBtn').addEventListener('click', function () {
+    unlockAudio();
+    // Pick up a name typed but not yet added.
+    if ($('playerInput').value.trim()) { $('playerInput').value.split(',').forEach(addPlayer); $('playerInput').value = ''; }
+    var key = $('keyInput').value.trim();
+    if (key) localStorage.setItem(LS_KEY, key);
+    setup.theme = $('themeInput').value.trim();
+    save(LS_SETUP, setup);
+
+    if (setup.players.length < 2) return setupError('Add at least 2 players.');
+    if (!setup.theme) return setupError('Pick a theme.');
+    if (!key) { $('keyDetails').open = true; return setupError('Paste your Claude API key first.'); }
+    setupError('');
+    generate(setup.theme, key);
+  });
+
+  // ---------- Claude ----------
+  var SCHEMA = {
+    type: 'object',
+    properties: {
+      cards: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            word: { type: 'string' },
+            taboo: { type: 'array', items: { type: 'string' } }
+          },
+          required: ['word', 'taboo'],
+          additionalProperties: false
+        }
+      }
+    },
+    required: ['cards'],
+    additionalProperties: false
+  };
+
+  function buildPrompt(theme) {
+    return 'We are playing the party game Taboo with friends. Make ' + CARD_COUNT + ' cards for the theme: "' + theme + '".\n\n' +
+      'For each card:\n' +
+      '- "word": the word or short name (1–3 words) the clue-giver has to get their team to say. It must fit the theme and be something a group of friends could reasonably guess.\n' +
+      '- "taboo": exactly ' + TABOO_COUNT + ' forbidden words — the most obvious words someone would use to describe it. Single words where possible. Never repeat the card\'s word or a part of it.\n\n' +
+      'Make all ' + CARD_COUNT + ' words different from each other. Mix easy, medium and hard words, leaning towards fun and recognizable. ' +
+      'If the theme is narrow, include closely related people, places, things and phrases so you still reach ' + CARD_COUNT + '.';
+  }
+
+  function friendlyError(status, body) {
+    var msg = (body && body.error && body.error.message) || '';
+    if (status === 401) return 'That API key was rejected. Check it in "Claude API key" and try again.';
+    if (status === 403) return 'This API key doesn\'t have access to ' + MODEL + '. ' + msg;
+    if (status === 429) return 'Claude is rate-limited right now. Wait a moment and try again.';
+    if (status === 529 || status >= 500) return 'Claude is overloaded right now. Try again in a minute.';
+    if (/credit balance/i.test(msg)) return 'Your Anthropic account is out of credits. Add some at console.anthropic.com.';
+    return 'Something went wrong (' + status + '). ' + msg;
+  }
+
+  function generate(theme, key) {
+    $('loadingTheme').textContent = '"' + theme + '"';
+    $('loadingCount').textContent = 'Getting started…';
+    $('progressBar').style.width = '3%';
+    show('loading');
+
+    abortCtrl = new AbortController();
+    var text = '';
+    var stopReason = null;
+
+    fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      signal: abortCtrl.signal,
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-beta': 'server-side-fallback-2026-07-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 32000,
+        stream: true,
+        fallbacks: 'default',
+        output_config: {
+          effort: 'low',
+          format: { type: 'json_schema', schema: SCHEMA }
+        },
+        messages: [{ role: 'user', content: buildPrompt(theme) }]
+      })
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.json().catch(function () { return null; }).then(function (body) {
+          throw new Error(friendlyError(res.status, body));
+        });
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buf = '';
+
+      function handleEvent(raw) {
+        var data = '';
+        raw.split('\n').forEach(function (line) {
+          if (line.indexOf('data:') === 0) data += line.slice(5).trim();
+        });
+        if (!data) return;
+        var ev;
+        try { ev = JSON.parse(data); } catch (e) { return; }
+        if (ev.type === 'content_block_start' && ev.content_block && ev.content_block.type === 'fallback') {
+          // The first model declined mid-answer and another model is taking over: start the JSON fresh.
+          text = '';
+        } else if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') {
+          text += ev.delta.text;
+          var n = (text.match(/"word"\s*:/g) || []).length;
+          $('loadingCount').textContent = n + ' / ' + CARD_COUNT + ' words';
+          $('progressBar').style.width = Math.max(3, Math.min(100, n / CARD_COUNT * 100)) + '%';
+        } else if (ev.type === 'message_delta' && ev.delta && ev.delta.stop_reason) {
+          stopReason = ev.delta.stop_reason;
+        } else if (ev.type === 'error') {
+          var m = (ev.error && ev.error.message) || 'stream error';
+          throw new Error(/overloaded/i.test(m) ? 'Claude is overloaded right now. Try again in a minute.' : m);
+        }
+      }
+
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return;
+          buf += decoder.decode(r.value, { stream: true });
+          var parts = buf.split(/\r?\n\r?\n/);
+          buf = parts.pop();
+          parts.forEach(handleEvent);
+          return pump();
+        });
+      }
+      return pump().then(function () { if (buf.trim()) handleEvent(buf); });
+    }).then(function () {
+      if (stopReason === 'refusal') throw new Error('Claude declined to make cards for that theme. Try a different one.');
+      var parsed;
+      try { parsed = JSON.parse(text); } catch (e) {
+        throw new Error(stopReason === 'max_tokens'
+          ? 'The word list got cut off. Please try again.'
+          : 'Claude\'s answer couldn\'t be read. Please try again.');
+      }
+      var seen = {};
+      var cards = (parsed.cards || []).map(function (c) {
+        var word = String(c.word || '').trim();
+        var taboo = (c.taboo || []).map(function (t) { return String(t).trim(); })
+          .filter(function (t) { return t && t.toLowerCase() !== word.toLowerCase(); })
+          .slice(0, TABOO_COUNT);
+        return { word: word, taboo: taboo };
+      }).filter(function (c) {
+        var k = c.word.toLowerCase();
+        if (!c.word || seen[k] || c.taboo.length === 0) return false;
+        seen[k] = true;
+        return true;
+      });
+      if (cards.length < 10) throw new Error('Claude only came back with ' + cards.length + ' words. Try again or broaden the theme.');
+      startGame(setup.theme, cards);
+    }).catch(function (err) {
+      if (err.name === 'AbortError') { show('setup'); return; }
+      var msg = err.message;
+      if (err instanceof TypeError) msg = 'Couldn\'t reach Claude. Check your connection and try again.';
+      setupError(msg);
+      renderSetup();
+      show('setup');
+    });
+  }
+  $('cancelLoadBtn').addEventListener('click', function () { if (abortCtrl) abortCtrl.abort(); });
+
+  // ---------- Game flow ----------
+  function startGame(theme, cards) {
+    game = {
+      theme: theme,
+      seconds: setup.seconds,
+      players: setup.players.map(function (n) { return { name: n, score: 0 }; }),
+      deck: shuffle(cards),
+      totalCards: cards.length,
+      turn: 0
+    };
+    save(LS_GAME, game);
+    showReady();
+  }
+  function currentPlayer() { return game.players[game.turn % game.players.length]; }
+
+  function showReady() {
+    $('readyName').textContent = currentPlayer().name;
+    $('readyMeta').textContent = game.seconds + ' seconds · ' + game.deck.length + ' words left';
+    show('ready');
+  }
+  $('goBtn').addEventListener('click', function () { unlockAudio(); startTurn(); });
+  $('readyScoresBtn').addEventListener('click', function () { showBoard(false); });
+
+  function startTurn() {
+    turn = { results: [], card: null, remaining: game.seconds, paused: false, endsAt: Date.now() + game.seconds * 1000 };
+    $('turnWho').textContent = currentPlayer().name;
+    $('card').classList.remove('paused');
+    drawCard();
+    renderTurn();
+    turn.timerId = setInterval(tick, 200);
+    requestWakeLock();
+    show('turn');
+  }
+
+  function drawCard() {
+    turn.card = game.deck.shift() || null;
+    if (!turn.card) { endTurn(true); return; }
+    $('cardWord').textContent = turn.card.word;
+    $('cardTaboo').innerHTML = turn.card.taboo.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+    // Shrink long words so they fit on one or two lines.
+    var len = turn.card.word.length;
+    $('cardWord').style.fontSize = len > 22 ? '28px' : len > 14 ? '32px' : '38px';
+  }
+
+  function turnPoints() {
+    return turn.results.reduce(function (s, r) { return s + (r.result === 'correct' ? 1 : r.result === 'taboo' ? -1 : 0); }, 0);
+  }
+  function renderTurn() {
+    var secs = Math.max(0, Math.ceil(turn.remaining));
+    $('timer').textContent = secs;
+    $('timer').classList.toggle('low', secs <= 10 && !turn.paused);
+    $('turnPts').textContent = fmtPts(turnPoints()) + ' pts';
+    $('undoBtn').style.visibility = turn.results.length ? 'visible' : 'hidden';
+  }
+
+  var lastBeep = null;
+  function tick() {
+    if (!turn || turn.paused) return;
+    turn.remaining = (turn.endsAt - Date.now()) / 1000;
+    var secs = Math.ceil(turn.remaining);
+    if (secs <= 5 && secs > 0 && lastBeep !== secs) { lastBeep = secs; beep(880, 0.12); }
+    renderTurn();
+    if (turn.remaining <= 0) {
+      beep(520, 0.25); beep(390, 0.5, 0.25);
+      buzz([300, 100, 300]);
+      endTurn(false);
+    }
+  }
+
+  function flash(cls) {
+    var c = $('card');
+    c.classList.remove('flash-green', 'flash-red', 'flash-grey');
+    void c.offsetWidth;
+    c.classList.add(cls);
+  }
+  function mark(result) {
+    if (!turn || !turn.card || turn.paused) return;
+    turn.results.push({ card: turn.card, result: result });
+    if (result === 'skip') game.deck.push(turn.card);  // skipped words go to the bottom of the pile
+    flash(result === 'correct' ? 'flash-green' : result === 'taboo' ? 'flash-red' : 'flash-grey');
+    buzz(result === 'taboo' ? [80, 60, 80] : 30);
+    drawCard();
+    if (turn) renderTurn();
+  }
+  $('correctBtn').addEventListener('click', function () { mark('correct'); });
+  $('tabooBtn').addEventListener('click', function () { mark('taboo'); });
+  $('skipBtn').addEventListener('click', function () { mark('skip'); });
+
+  $('undoBtn').addEventListener('click', function () {
+    if (!turn || !turn.results.length || turn.paused) return;
+    var last = turn.results.pop();
+    if (last.result === 'skip') {
+      var i = game.deck.lastIndexOf(last.card);
+      if (i !== -1) game.deck.splice(i, 1);
+    }
+    if (turn.card) game.deck.unshift(turn.card);
+    game.deck.unshift(last.card);
+    drawCard();
+    renderTurn();
+  });
+
+  $('timer').addEventListener('click', function () {
+    if (!turn) return;
+    if (turn.paused) {
+      turn.paused = false;
+      turn.endsAt = Date.now() + turn.remaining * 1000;
+      $('card').classList.remove('paused');
+    } else {
+      turn.paused = true;
+      turn.remaining = (turn.endsAt - Date.now()) / 1000;
+      $('card').classList.add('paused');
+    }
+    renderTurn();
+  });
+  $('endTurnBtn').addEventListener('click', function () {
+    if (turn && confirm('End this turn now?')) endTurn(false);
+  });
+
+  function endTurn(deckEmpty) {
+    if (!turn) return;
+    clearInterval(turn.timerId);
+    releaseWakeLock();
+    lastBeep = null;
+    // The word on screen when time ran out goes back on top of the pile, unscored.
+    if (turn.card) game.deck.unshift(turn.card);
+    turn.card = null;
+    $('summaryTitle').textContent = deckEmpty ? 'Out of words!' : 'Time\'s up, ' + currentPlayer().name + '!';
+    renderSummary();
+    show('summary');
+  }
+
+  var NEXT = { correct: 'taboo', taboo: 'skip', skip: 'correct' };
+  var LABEL = { correct: '+1 Got it', taboo: '−1 Taboo', skip: 'Skipped' };
+  function renderSummary() {
+    var pts = turnPoints();
+    $('summaryTotal').textContent = fmtPts(pts) + (Math.abs(pts) === 1 ? ' point' : ' points');
+    $('resultList').innerHTML = turn.results.length
+      ? turn.results.map(function (r, i) {
+          return '<li data-i="' + i + '"><span>' + esc(r.card.word) + '</span><span class="badge ' + r.result + '">' + LABEL[r.result] + '</span></li>';
+        }).join('')
+      : '<li class="empty" style="justify-content:center;cursor:default">No words this turn</li>';
+  }
+  $('resultList').addEventListener('click', function (e) {
+    var li = e.target.closest('li[data-i]');
+    if (!li) return;
+    var r = turn.results[+li.dataset.i];
+    var prev = r.result;
+    r.result = NEXT[prev];
+    // Keep the deck consistent: skipped words live at the bottom of the pile, others are used up.
+    if (prev === 'skip') { var i = game.deck.lastIndexOf(r.card); if (i !== -1) game.deck.splice(i, 1); }
+    if (r.result === 'skip') game.deck.push(r.card);
+    renderSummary();
+  });
+
+  $('confirmBtn').addEventListener('click', function () {
+    currentPlayer().score += turnPoints();
+    turn = null;
+    game.turn++;
+    save(LS_GAME, game);
+    if (!game.deck.length) return showOver();
+    showBoard(true);
+  });
+
+  function rankedHTML(highlightNext) {
+    var next = highlightNext ? currentPlayer() : null;
+    var sorted = game.players.slice().sort(function (a, b) { return b.score - a.score; });
+    var top = sorted[0].score;
+    return sorted.map(function (p, i) {
+      var cls = (p.score === top && top > 0 ? 'first ' : '') + (p === next ? 'next' : '');
+      return '<li class="' + cls + '"><span class="rank">' + (i + 1) + '</span><span class="name">' + esc(p.name) +
+        (p === next ? ' <small style="color:var(--purple)">· up next</small>' : '') +
+        '</span><span class="score">' + p.score + '</span></li>';
+    }).join('');
+  }
+  function showBoard(afterTurn) {
+    $('boardTitle').textContent = 'Scores';
+    $('boardSub').textContent = '"' + game.theme + '" · ' + game.deck.length + ' of ' + game.totalCards + ' words left';
+    $('scoreList').innerHTML = rankedHTML(true);
+    $('nextBtn').textContent = afterTurn ? 'Next: ' + currentPlayer().name : 'Back';
+    show('board');
+  }
+  $('nextBtn').addEventListener('click', showReady);
+  $('endGameBtn').addEventListener('click', function () {
+    if (confirm('End the game and see final scores?')) showOver();
+  });
+
+  function showOver() {
+    var sorted = game.players.slice().sort(function (a, b) { return b.score - a.score; });
+    var winners = sorted.filter(function (p) { return p.score === sorted[0].score; });
+    $('winnerText').textContent = winners.length > 1
+      ? 'Tie: ' + winners.map(function (p) { return p.name; }).join(' & ')
+      : winners[0].name + ' wins!';
+    $('overSub').textContent = '"' + game.theme + '" · ' + (game.totalCards - game.deck.length) + ' words played';
+    $('finalList').innerHTML = rankedHTML(false);
+    localStorage.removeItem(LS_GAME);
+    show('over');
+  }
+  $('rematchBtn').addEventListener('click', function () { game = null; renderSetup(); show('setup'); $('themeInput').focus(); });
+  $('newGameBtn').addEventListener('click', function () {
+    game = null; setup.players = []; setup.theme = ''; save(LS_SETUP, setup); renderSetup(); show('setup');
+  });
+
+  // Pause automatically if the phone locks or the tab is hidden mid-turn.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && turn && !turn.paused && turn.card) $('timer').click();
+  });
+
+  renderSetup();
+  show('setup');
+})();
+</script>
+</body>
+</html>
