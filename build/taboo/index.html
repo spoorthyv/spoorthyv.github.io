@@ -220,6 +220,21 @@
   .scores li.first { background: #fff7e6; border-color: #ffd27a; }
   .stack { display: flex; flex-direction: column; gap: 10px; }
   .trophy { font-size: 64px; margin: 10px 0 0; }
+
+  /* Saved word sets */
+  .library { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .library li {
+    display: flex; align-items: center; gap: 10px; background: var(--card);
+    border: 2px solid var(--line); border-radius: 14px; padding: 10px 10px 10px 14px; cursor: pointer;
+  }
+  .library li.on { border-color: var(--purple); }
+  .library .lib-text { flex: 1; min-width: 0; }
+  .library .lib-theme { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .library .lib-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .library .lib-del {
+    width: 32px; height: 32px; border-radius: 50%; background: var(--bg); color: var(--muted);
+    font-size: 18px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  }
 </style>
 </head>
 <body>
@@ -252,6 +267,11 @@
     <button data-s="120">120</button>
   </div>
 
+  <div id="libraryWrap" style="display:none">
+    <label class="field-label">Saved word sets</label>
+    <ul class="library" id="libraryList"></ul>
+  </div>
+
   <details class="key" id="keyDetails">
     <summary><span>Claude API key</span><span id="keyStatus"></span></summary>
     <p class="hint">Words are written by Claude, so this page needs an Anthropic API key (from console.anthropic.com). It's saved only in this browser on this phone and sent only to api.anthropic.com.</p>
@@ -260,7 +280,10 @@
 
   <div class="error" id="setupError"></div>
   <div class="spacer"></div>
-  <button class="btn" id="startBtn">Generate 100 words</button>
+  <div class="stack">
+    <button class="btn" id="playSavedBtn" style="display:none"></button>
+    <button class="btn" id="startBtn">Generate 100 words</button>
+  </div>
 </section>
 
 <!-- ============ LOADING ============ -->
@@ -360,6 +383,7 @@
   var LS_KEY = 'taboo.apiKey';
   var LS_SETUP = 'taboo.setup';
   var LS_GAME = 'taboo.game';
+  var LS_LIB = 'taboo.library';
 
   // ---------- State ----------
   var setup = load(LS_SETUP) || { players: [], theme: '', seconds: 60 };
@@ -414,6 +438,83 @@
   }
   function releaseWakeLock() { if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; } }
 
+  // ---------- Saved word sets ----------
+  // One set per theme (case-insensitive). Every generation for a theme is merged into its set.
+  function normTheme(t) { return String(t || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+  function getLibrary() { return load(LS_LIB) || []; }
+  function findSet(theme) {
+    var k = normTheme(theme);
+    if (!k) return null;
+    return getLibrary().filter(function (s) { return normTheme(s.theme) === k; })[0] || null;
+  }
+  function saveToLibrary(theme, cards) {
+    var lib = getLibrary();
+    var k = normTheme(theme);
+    var set = lib.filter(function (s) { return normTheme(s.theme) === k; })[0];
+    if (!set) { set = { theme: theme, cards: [], createdAt: Date.now() }; lib.push(set); }
+    var seen = {};
+    set.cards.forEach(function (c) { seen[c.word.toLowerCase()] = true; });
+    cards.forEach(function (c) {
+      if (!seen[c.word.toLowerCase()]) { seen[c.word.toLowerCase()] = true; set.cards.push({ word: c.word, taboo: c.taboo }); }
+    });
+    set.updatedAt = Date.now();
+    try {
+      localStorage.setItem(LS_LIB, JSON.stringify(lib));
+    } catch (e) {
+      // Storage full: drop the oldest other sets until it fits.
+      lib.sort(function (a, b) { return (a.updatedAt || 0) - (b.updatedAt || 0); });
+      while (lib.length > 1) {
+        lib.splice(lib[0] === set ? 1 : 0, 1);
+        try { localStorage.setItem(LS_LIB, JSON.stringify(lib)); break; } catch (e2) {}
+      }
+    }
+  }
+  function fmtDate(ms) {
+    try { return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; }
+  }
+  function renderLibrary() {
+    var lib = getLibrary().slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    $('libraryWrap').style.display = lib.length ? '' : 'none';
+    var current = normTheme($('themeInput').value);
+    $('libraryList').innerHTML = lib.map(function (s) {
+      return '<li data-theme="' + esc(s.theme) + '"' + (normTheme(s.theme) === current ? ' class="on"' : '') + '>' +
+        '<div class="lib-text"><div class="lib-theme">' + esc(s.theme) + '</div>' +
+        '<div class="lib-meta">' + s.cards.length + ' words · ' + fmtDate(s.updatedAt) + '</div></div>' +
+        '<button class="lib-del" data-del="' + esc(s.theme) + '" aria-label="Delete ' + esc(s.theme) + '">×</button></li>';
+    }).join('');
+  }
+  function renderActions() {
+    var set = findSet($('themeInput').value);
+    if (set) {
+      $('playSavedBtn').style.display = '';
+      $('playSavedBtn').textContent = 'Play saved words (' + set.cards.length + ')';
+      $('startBtn').textContent = 'Generate ' + CARD_COUNT + ' new words';
+      $('startBtn').classList.add('light');
+    } else {
+      $('playSavedBtn').style.display = 'none';
+      $('startBtn').textContent = 'Generate ' + CARD_COUNT + ' words';
+      $('startBtn').classList.remove('light');
+    }
+    renderLibrary();
+  }
+  $('libraryList').addEventListener('click', function (e) {
+    var del = e.target.closest('button[data-del]');
+    if (del) {
+      var t = del.dataset.del;
+      if (!confirm('Delete the saved words for "' + t + '"?')) return;
+      var lib = getLibrary().filter(function (s) { return normTheme(s.theme) !== normTheme(t); });
+      save(LS_LIB, lib);
+      renderActions();
+      return;
+    }
+    var li = e.target.closest('li[data-theme]');
+    if (!li) return;
+    $('themeInput').value = li.dataset.theme;
+    setup.theme = li.dataset.theme;
+    save(LS_SETUP, setup);
+    renderActions();
+  });
+
   // ---------- Setup screen ----------
   function renderSetup() {
     var chips = $('playerChips');
@@ -435,6 +536,7 @@
     } else {
       $('resumeBox').classList.remove('show');
     }
+    renderActions();
   }
   function addPlayer(name) {
     name = name.trim().replace(/\s+/g, ' ');
@@ -464,7 +566,7 @@
     save(LS_SETUP, setup);
     renderSetup();
   });
-  $('themeInput').addEventListener('input', function () { setup.theme = this.value; save(LS_SETUP, setup); });
+  $('themeInput').addEventListener('input', function () { setup.theme = this.value; save(LS_SETUP, setup); renderActions(); });
   $('timeSeg').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b) return;
@@ -483,7 +585,7 @@
     showReady();
   });
 
-  $('startBtn').addEventListener('click', function () {
+  function readSetup() {
     unlockAudio();
     // Pick up a name typed but not yet added.
     if ($('playerInput').value.trim()) { $('playerInput').value.split(',').forEach(addPlayer); $('playerInput').value = ''; }
@@ -491,12 +593,24 @@
     if (key) localStorage.setItem(LS_KEY, key);
     setup.theme = $('themeInput').value.trim();
     save(LS_SETUP, setup);
-
-    if (setup.players.length < 2) return setupError('Add at least 2 players.');
-    if (!setup.theme) return setupError('Pick a theme.');
-    if (!key) { $('keyDetails').open = true; return setupError('Paste your Claude API key first.'); }
+    if (setup.players.length < 2) { setupError('Add at least 2 players.'); return null; }
+    if (!setup.theme) { setupError('Pick a theme.'); return null; }
     setupError('');
-    generate(setup.theme, key);
+    return { key: key };
+  }
+  $('startBtn').addEventListener('click', function () {
+    var s = readSetup();
+    if (!s) return;
+    if (!s.key) { $('keyDetails').open = true; return setupError('Paste your Claude API key first.'); }
+    var existing = findSet(setup.theme);
+    generate(setup.theme, s.key, existing ? existing.cards.map(function (c) { return c.word; }) : []);
+  });
+  $('playSavedBtn').addEventListener('click', function () {
+    if (!readSetup()) return;
+    var set = findSet(setup.theme);
+    if (!set) return renderActions();
+    // Copy the cards so playing never changes the saved set.
+    startGame(set.theme, set.cards.map(function (c) { return { word: c.word, taboo: c.taboo.slice() }; }));
   });
 
   // ---------- Claude ----------
@@ -520,13 +634,16 @@
     additionalProperties: false
   };
 
-  function buildPrompt(theme) {
+  function buildPrompt(theme, avoid) {
+    var avoidText = avoid && avoid.length
+      ? '\n\nWe already have cards for these words, so do not use any of them again (or near-duplicates):\n' + avoid.slice(-600).join('; ')
+      : '';
     return 'We are playing the party game Taboo with friends. Make ' + CARD_COUNT + ' cards for the theme: "' + theme + '".\n\n' +
       'For each card:\n' +
       '- "word": the word or short name (1–3 words) the clue-giver has to get their team to say. It must fit the theme and be something a group of friends could reasonably guess.\n' +
       '- "taboo": exactly ' + TABOO_COUNT + ' forbidden words — the most obvious words someone would use to describe it. Single words where possible. Never repeat the card\'s word or a part of it.\n\n' +
       'Make all ' + CARD_COUNT + ' words different from each other. Mix easy, medium and hard words, leaning towards fun and recognizable. ' +
-      'If the theme is narrow, include closely related people, places, things and phrases so you still reach ' + CARD_COUNT + '.';
+      'If the theme is narrow, include closely related people, places, things and phrases so you still reach ' + CARD_COUNT + '.' + avoidText;
   }
 
   function friendlyError(status, body) {
@@ -539,7 +656,7 @@
     return 'Something went wrong (' + status + '). ' + msg;
   }
 
-  function generate(theme, key) {
+  function generate(theme, key, avoid) {
     $('loadingTheme').textContent = '"' + theme + '"';
     $('loadingCount').textContent = 'Getting started…';
     $('progressBar').style.width = '3%';
@@ -568,7 +685,7 @@
           effort: 'low',
           format: { type: 'json_schema', schema: SCHEMA }
         },
-        messages: [{ role: 'user', content: buildPrompt(theme) }]
+        messages: [{ role: 'user', content: buildPrompt(theme, avoid) }]
       })
     }).then(function (res) {
       if (!res.ok) {
@@ -624,6 +741,7 @@
           : 'Claude\'s answer couldn\'t be read. Please try again.');
       }
       var seen = {};
+      (avoid || []).forEach(function (w) { seen[w.toLowerCase()] = true; });
       var cards = (parsed.cards || []).map(function (c) {
         var word = String(c.word || '').trim();
         var taboo = (c.taboo || []).map(function (t) { return String(t).trim(); })
@@ -637,7 +755,8 @@
         return true;
       });
       if (cards.length < 10) throw new Error('Claude only came back with ' + cards.length + ' words. Try again or broaden the theme.');
-      startGame(setup.theme, cards);
+      saveToLibrary(theme, cards);
+      startGame(theme, cards);
     }).catch(function (err) {
       if (err.name === 'AbortError') { show('setup'); return; }
       var msg = err.message;
