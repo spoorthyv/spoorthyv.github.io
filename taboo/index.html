@@ -49,6 +49,8 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
+  html { touch-action: manipulation; }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   body {
     font-family: var(--inter); background: #fff; color: var(--ink);
     -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overscroll-behavior: none;
@@ -68,10 +70,7 @@
   .bg-shapes svg { transition: opacity .3s; }
   /* Hidden during a turn; the long setup form keeps only the shapes that stay clear of its controls. */
   body[data-screen="turn"] .bg-shapes,
-  body[data-screen="setup"] .bg-shapes .s-triangle,
-  body[data-screen="setup"] .bg-shapes .s-circle-grey,
-  body[data-screen="setup"] .bg-shapes .s-circle-red,
-  body[data-screen="setup"] .bg-shapes .s-dot-yellow { opacity: 0; }
+  body[data-screen="setup"] .bg-shapes { opacity: 0; }
 
   .screen {
     position: relative; z-index: 1;
@@ -86,15 +85,10 @@
   h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.25; margin-bottom: 4px; }
   .sub { font-family: var(--inter); color: var(--muted); font-size: 15px; line-height: 1.6; letter-spacing: 0.13px; margin: 0 0 18px; }
 
-  /* "Taboo" with the o's as colored dots, like the "Come Say Hi" title */
-  .logo {
+    .logo {
     font-family: var(--gs); font-weight: 700; font-size: 50px; line-height: 1; color: var(--title);
     letter-spacing: -0.5px; display: inline-flex; align-items: baseline; padding: 10px 0 0;
   }
-  .logo .o { display: inline-block; width: 0.56em; height: 0.56em; border-radius: 50%; margin-left: 0.05em; }
-  .logo .o1 { background: var(--shape-sky); }
-  .logo .o2 { background: var(--shape-yellow); border-top-right-radius: 0.06em; }
-  .logo .pip { width: 0.16em; height: 0.16em; border-radius: 50%; background: var(--shape-green); align-self: flex-start; margin: 0.02em 0 0 0.04em; }
 
   .field-label {
     display: block; font-family: var(--gs); font-size: 18px; font-weight: 400; color: var(--ink);
@@ -117,10 +111,10 @@
     display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
     padding: 16px 20px; border-radius: 12px; font-family: var(--gs); font-size: 18px; font-weight: 700;
     letter-spacing: 0.1px; background: var(--purple); color: #fff;
-    transition: transform .15s, filter .2s, background-color .2s, color .2s, opacity .2s;
+    transition: transform .08s, background-color .2s, color .2s, opacity .2s;
     user-select: none; -webkit-user-select: none;
   }
-  .btn:active { transform: scale(0.97); filter: brightness(0.95); }
+  .btn:active { transform: scale(0.96); }
   .btn:disabled { opacity: .4; pointer-events: none; }
   .btn.small { width: auto; padding: 13px 18px; font-size: 16px; }
   .btn.light { background: var(--int-bg); color: var(--int-text-hover); }
@@ -168,7 +162,7 @@
     border-radius: 8px; background: var(--int-bg); color: var(--muted); transition: background-color .3s, color .3s;
   }
   #timeSeg button { flex: 1; padding: 13px 0; font-size: 16px; }
-  #timeSeg button.on { background: var(--blue); color: #fff; }
+  #timeSeg button.on { background: var(--purple); color: #fff; }
   @media (hover: hover) {
     #timeSeg button:not(.on):hover, .pill:not(.on):hover, .add-pill:hover { background: var(--int-bg-hover); color: #424242; }
     #modeSeg button:not(.on):hover { background: var(--int-bg); color: var(--int-text-hover); }
@@ -316,12 +310,14 @@
     padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .18);
   }
   .taboo-card li:last-child { border-bottom: 0; }
-  .taboo-card.flash-green { animation: flashG .35s; }
-  .taboo-card.flash-red { animation: flashR .35s; }
-  .taboo-card.flash-grey { animation: flashS .3s; }
-  @keyframes flashG { 0% { box-shadow: 0 0 0 6px var(--green); } 100% { box-shadow: 0 7px 26px rgba(0,0,0,.14); } }
-  @keyframes flashR { 0% { box-shadow: 0 0 0 6px var(--red); } 100% { box-shadow: 0 7px 26px rgba(0,0,0,.14); } }
-  @keyframes flashS { 0% { transform: translateX(0); } 40% { transform: translateX(-14px); } 100% { transform: translateX(0); } }
+  .card-wrap { flex: 1; display: flex; position: relative; margin: 16px 0; }
+  .card-wrap .taboo-card { margin: 0; }
+  .card-wrap .ring { position: absolute; inset: -6px; border-radius: 16px; border: 6px solid var(--green); opacity: 0; pointer-events: none; will-change: opacity; }
+  .card-wrap .ring.r { border-color: var(--red); }
+  .card-wrap .ring.go { animation: ringFade .3s ease-out; }
+  .taboo-card.flash-grey { animation: flashS .25s; }
+  @keyframes ringFade { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes flashS { 0% { transform: translateX(0); } 40% { transform: translateX(-12px); } 100% { transform: translateX(0); } }
   .paused-cover {
     position: absolute; inset: 0; background: #fff; color: var(--ink); display: none;
     align-items: center; justify-content: center; flex-direction: column; gap: 6px;
@@ -388,7 +384,7 @@
 <!-- ============ SETUP ============ -->
 <section class="screen" id="setup">
   <div class="top-row">
-    <h1 class="logo" aria-label="Taboo">Tab<span class="o o1"></span><span class="o o2"></span><span class="pip"></span></h1>
+    <h1 class="logo">Taboo</h1>
     <button class="icon-btn" id="keyBtn" aria-label="Claude API key" title="Claude API key">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>
       <span class="key-dot"></span>
@@ -489,13 +485,16 @@
     <button class="timer" id="timer" aria-label="Pause">60</button>
     <div class="pts" id="turnPts">0</div>
   </div>
-  <div class="taboo-card" id="card">
-    <div class="target" id="cardWord"></div>
-    <div class="strip">
-      <div class="label">Don't say</div>
-      <ul id="cardTaboo"></ul>
+  <div class="card-wrap">
+    <div class="taboo-card" id="card">
+      <div class="target" id="cardWord"></div>
+      <div class="strip">
+        <div class="label">Don't say</div>
+        <ul id="cardTaboo"></ul>
+      </div>
+      <div class="paused-cover">Paused<small>Tap the timer to resume</small></div>
     </div>
-    <div class="paused-cover">Paused<small>Tap the timer to resume</small></div>
+    <div class="ring" id="cardRing"></div>
   </div>
   <div class="actions">
     <button class="btn red" id="tabooBtn">Taboo<span>−1</span></button>
@@ -563,7 +562,7 @@
   setup.mode = setup.mode || 'solo';
   setup.team = setup.team || {};                 // player name -> 0 or 1
   setup.teamNames = setup.teamNames || ['Team 1', 'Team 2'];
-  var TEAM_COLORS = ['#6f74ff', '#f78f40'];
+  var TEAM_COLORS = ['#0d71ff', '#20b376'];
   var game = null;      // { theme, seconds, players:[{name,score}], deck:[{word,taboo}], turn, totalCards }
   var turn = null;      // { results:[{card,result}], card, remaining, timerId, paused, endsAt }
   var abortCtrl = null;
@@ -1195,24 +1194,35 @@
     }
   }
 
-  function flash(cls) {
-    var c = $('card');
-    c.classList.remove('flash-green', 'flash-red', 'flash-grey');
-    void c.offsetWidth;
-    c.classList.add(cls);
+  function restartAnim(el, cls) {
+    el.classList.remove(cls);
+    requestAnimationFrame(function () { el.classList.add(cls); });
+  }
+  function flash(result) {
+    if (result === 'skip') { restartAnim($('card'), 'flash-grey'); return; }
+    var r = $('cardRing');
+    r.classList.toggle('r', result === 'taboo');
+    restartAnim(r, 'go');
   }
   function mark(result) {
     if (!turn || !turn.card || turn.paused) return;
     turn.results.push({ card: turn.card, result: result });
     if (result === 'skip') game.deck.push(turn.card);  // skipped words go to the bottom of the pile
-    flash(result === 'correct' ? 'flash-green' : result === 'taboo' ? 'flash-red' : 'flash-grey');
+    flash(result);
     buzz(result === 'taboo' ? [80, 60, 80] : 30);
     drawCard();
     if (turn) renderTurn();
   }
-  $('correctBtn').addEventListener('click', function () { mark('correct'); });
-  $('tabooBtn').addEventListener('click', function () { mark('taboo'); });
-  $('skipBtn').addEventListener('click', function () { mark('skip'); });
+  // Act on pointerdown so taps register instantly; click covers keyboard use.
+  [['correctBtn', 'correct'], ['tabooBtn', 'taboo'], ['skipBtn', 'skip']].forEach(function (b) {
+    var el = $(b[0]);
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      e.preventDefault();
+      mark(b[1]);
+    });
+    el.addEventListener('click', function (e) { if (e.detail === 0) mark(b[1]); });
+  });
 
   $('undoBtn').addEventListener('click', function () {
     if (!turn || !turn.results.length || turn.paused) return;
