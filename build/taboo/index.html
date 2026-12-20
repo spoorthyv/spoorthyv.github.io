@@ -96,15 +96,54 @@
   }
   .seg button.on { border-color: var(--purple); background: var(--purple); color: #fff; }
 
-  details.key {
-    margin-top: 22px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 4px 16px;
+  .top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .icon-btn {
+    position: relative; flex: none; width: 44px; height: 44px; margin-top: 10px; border-radius: 50%;
+    background: var(--card); border: 2px solid var(--line); color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center;
   }
-  details.key summary { padding: 12px 0; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
-  details.key summary::-webkit-details-marker { display: none; }
-  details.key .hint { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 0 0 10px; }
-  details.key .input { margin-bottom: 14px; font-size: 15px; }
-  .status-ok { color: var(--green); }
-  .status-missing { color: var(--red); }
+  .icon-btn:active { transform: scale(0.94); }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn .key-dot {
+    position: absolute; top: -2px; right: -2px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--red); border: 2px solid var(--bg); display: none;
+  }
+  .icon-btn.missing { color: var(--red); border-color: #f6c2bc; }
+  .icon-btn.missing .key-dot { display: block; }
+
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(20, 20, 40, .4); z-index: 10;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .sheet-backdrop.show { display: flex; }
+  .sheet {
+    width: 100%; max-width: 520px; background: var(--bg); border-radius: 24px 24px 0 0;
+    padding: 22px 20px calc(20px + var(--safe-bottom)); animation: up .2s ease-out;
+  }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  .sheet h2 { font-size: 22px; }
+  .sheet .hint { font-size: 14px; color: var(--muted); line-height: 1.45; margin: 0 0 14px; }
+  .sheet .input { margin-bottom: 12px; font-size: 16px; }
+  .sheet .stack { gap: 6px; }
+
+  /* Saved theme pills */
+  .pills {
+    display: flex; gap: 8px; overflow-x: auto; margin: 10px -20px 0; padding: 2px 20px 6px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill {
+    flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    padding: 9px 14px; border-radius: 999px; background: var(--card); border: 2px solid var(--line);
+    font-weight: 600; font-size: 15px;
+  }
+  .pill small { color: var(--muted); font-weight: 700; font-size: 12px; }
+  .pill.on { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .pill.on small { color: rgba(255, 255, 255, .8); }
+  .pill .x {
+    width: 20px; height: 20px; margin: 0 -6px 0 2px; border-radius: 50%; background: rgba(255, 255, 255, .25);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1;
+  }
 
   .spacer { flex: 1; min-height: 24px; }
   .error {
@@ -117,7 +156,9 @@
     display: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px;
   }
   .resume.show { display: flex; }
-  .resume p { margin: 0; font-size: 15px; line-height: 1.35; }
+  .resume p { margin: 0; font-size: 15px; line-height: 1.35; min-width: 0; }
+  .resume .resume-btns { display: flex; gap: 8px; flex: none; }
+  .resume .btn.small { padding: 12px 14px; font-size: 15px; }
   .resume b { display: block; }
 
   /* Loading */
@@ -221,16 +262,6 @@
   .stack { display: flex; flex-direction: column; gap: 10px; }
   .trophy { font-size: 64px; margin: 10px 0 0; }
 
-  /* Saved word sets */
-  .library { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-  .library li {
-    display: flex; align-items: center; gap: 10px; background: var(--card);
-    border: 2px solid var(--line); border-radius: 14px; padding: 10px 10px 10px 14px; cursor: pointer;
-  }
-  .library li.on { border-color: var(--purple); }
-  .library .lib-text { flex: 1; min-width: 0; }
-  .library .lib-theme { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .library .lib-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
   /* Teams */
   .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
   .team-box {
@@ -252,22 +283,27 @@
   .scores li.team-row { flex-wrap: wrap; box-shadow: inset 8px 0 0 var(--tc); padding-left: 24px; font-size: 20px; }
   .scores li.team-row .score { font-size: 26px; }
   .scores .members { width: 100%; font-size: 14px; color: var(--muted); font-weight: 600; padding-left: 38px; margin-top: 2px; }
-  .library .lib-del {
-    width: 32px; height: 32px; border-radius: 50%; background: var(--bg); color: var(--muted);
-    font-size: 18px; display: inline-flex; align-items: center; justify-content: center; flex: none;
-  }
 </style>
 </head>
 <body>
 
 <!-- ============ SETUP ============ -->
 <section class="screen" id="setup">
-  <h1>Taboo<span class="dot">.</span></h1>
+  <div class="top-row">
+    <h1>Taboo<span class="dot">.</span></h1>
+    <button class="icon-btn" id="keyBtn" aria-label="Claude API key" title="Claude API key">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>
+      <span class="key-dot"></span>
+    </button>
+  </div>
   <p class="sub">Describe the word without saying it, or any of the words under it.</p>
 
   <div class="resume" id="resumeBox">
     <p><b>Game in progress</b><span id="resumeInfo"></span></p>
-    <button class="btn small" id="resumeBtn">Resume</button>
+    <div class="resume-btns">
+      <button class="btn small light" id="endSavedBtn">End</button>
+      <button class="btn small" id="resumeBtn">Resume</button>
+    </div>
   </div>
 
   <label class="field-label">How are you playing?</label>
@@ -291,7 +327,8 @@
   </div>
 
   <label class="field-label" for="themeInput">Theme</label>
-  <input class="input" id="themeInput" placeholder="e.g. 90s movies, food, Bay Area, Harry Potter" maxlength="120" enterkeyhint="done">
+  <input class="input" id="themeInput" placeholder="Type a new theme, e.g. 90s movies" maxlength="120" enterkeyhint="done">
+  <div class="pills" id="themePills" style="display:none"></div>
 
   <label class="field-label">Seconds per turn</label>
   <div class="seg" id="timeSeg">
@@ -301,16 +338,6 @@
     <button data-s="120">120</button>
   </div>
 
-  <div id="libraryWrap" style="display:none">
-    <label class="field-label">Saved word sets</label>
-    <ul class="library" id="libraryList"></ul>
-  </div>
-
-  <details class="key" id="keyDetails">
-    <summary><span>Claude API key</span><span id="keyStatus"></span></summary>
-    <p class="hint">Words are written by Claude, so this page needs an Anthropic API key (from console.anthropic.com). It's saved only in this browser on this phone and sent only to api.anthropic.com.</p>
-    <input class="input" id="keyInput" type="password" placeholder="sk-ant-..." autocomplete="off" autocapitalize="off" spellcheck="false">
-  </details>
 
   <div class="error" id="setupError"></div>
   <div class="spacer"></div>
@@ -319,6 +346,19 @@
     <button class="btn" id="startBtn">Generate 100 words</button>
   </div>
 </section>
+
+<!-- ============ API KEY SHEET ============ -->
+<div class="sheet-backdrop" id="keySheet">
+  <form class="sheet" id="keyForm" autocomplete="off">
+    <h2>Claude API key</h2>
+    <p class="hint">Words are written by Claude, so this page needs an Anthropic API key (from console.anthropic.com). It's saved only in this browser on this phone and sent only to api.anthropic.com.</p>
+    <input class="input" id="keyInput" type="password" placeholder="sk-ant-..." autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <div class="stack">
+      <button class="btn" type="submit">Save</button>
+      <button class="btn ghost" type="button" id="keyCancelBtn">Cancel</button>
+    </div>
+  </form>
+</div>
 
 <!-- ============ LOADING ============ -->
 <section class="screen" id="loading">
@@ -513,13 +553,15 @@
   }
   function renderLibrary() {
     var lib = getLibrary().slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-    $('libraryWrap').style.display = lib.length ? '' : 'none';
+    var wrap = $('themePills');
+    wrap.style.display = lib.length ? '' : 'none';
     var current = normTheme($('themeInput').value);
-    $('libraryList').innerHTML = lib.map(function (s) {
-      return '<li data-theme="' + esc(s.theme) + '"' + (normTheme(s.theme) === current ? ' class="on"' : '') + '>' +
-        '<div class="lib-text"><div class="lib-theme">' + esc(s.theme) + '</div>' +
-        '<div class="lib-meta">' + s.cards.length + ' words · ' + fmtDate(s.updatedAt) + '</div></div>' +
-        '<button class="lib-del" data-del="' + esc(s.theme) + '" aria-label="Delete ' + esc(s.theme) + '">×</button></li>';
+    wrap.innerHTML = lib.map(function (s) {
+      var on = normTheme(s.theme) === current;
+      return '<button class="pill' + (on ? ' on' : '') + '" data-theme="' + esc(s.theme) + '">' + esc(s.theme) +
+        ' <small>' + s.cards.length + '</small>' +
+        (on ? '<span class="x" data-del="' + esc(s.theme) + '" role="button" aria-label="Delete saved words for ' + esc(s.theme) + '">×</span>' : '') +
+        '</button>';
     }).join('');
   }
   function renderActions() {
@@ -536,8 +578,8 @@
     }
     renderLibrary();
   }
-  $('libraryList').addEventListener('click', function (e) {
-    var del = e.target.closest('button[data-del]');
+  $('themePills').addEventListener('click', function (e) {
+    var del = e.target.closest('[data-del]');
     if (del) {
       var t = del.dataset.del;
       if (!confirm('Delete the saved words for "' + t + '"?')) return;
@@ -546,12 +588,17 @@
       renderActions();
       return;
     }
-    var li = e.target.closest('li[data-theme]');
-    if (!li) return;
-    $('themeInput').value = li.dataset.theme;
-    setup.theme = li.dataset.theme;
+    var pill = e.target.closest('[data-theme]');
+    if (!pill) return;
+    // Tapping the selected pill again clears it so you can type something new.
+    var t = pill.classList.contains('on') ? '' : pill.dataset.theme;
+    var x = $('themePills').scrollLeft;
+    $('themeInput').value = t;
+    setup.theme = t;
     save(LS_SETUP, setup);
+    setupError('');
     renderActions();
+    $('themePills').scrollLeft = x;
   });
 
   // ---------- Setup screen ----------
@@ -581,10 +628,7 @@
     $('themeInput').value = setup.theme || '';
     var btns = $('timeSeg').querySelectorAll('button');
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', +btns[i].dataset.s === setup.seconds);
-    var key = localStorage.getItem(LS_KEY) || '';
-    $('keyInput').value = key;
-    $('keyStatus').innerHTML = key ? '<span class="status-ok">Saved ✓</span>' : '<span class="status-missing">Needed</span>';
-    $('keyDetails').open = !key;
+    $('keyBtn').classList.toggle('missing', !localStorage.getItem(LS_KEY));
 
     var saved = load(LS_GAME);
     if (saved && saved.deck && saved.deck.length) {
@@ -663,10 +707,33 @@
     save(LS_SETUP, setup);
     renderSetup();
   });
-  $('keyInput').addEventListener('change', function () {
-    var v = this.value.trim();
+  var afterKeySaved = null;
+  function openKeySheet(then) {
+    afterKeySaved = then || null;
+    $('keyInput').value = localStorage.getItem(LS_KEY) || '';
+    $('keySheet').classList.add('show');
+    setTimeout(function () { $('keyInput').focus(); }, 50);
+  }
+  function closeKeySheet() { $('keySheet').classList.remove('show'); $('keyInput').blur(); afterKeySaved = null; }
+  $('keyBtn').addEventListener('click', function () { openKeySheet(); });
+  $('keyCancelBtn').addEventListener('click', closeKeySheet);
+  $('keySheet').addEventListener('click', function (e) { if (e.target === this) closeKeySheet(); });
+  $('keyForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('keyInput').value.trim();
     if (v) localStorage.setItem(LS_KEY, v); else localStorage.removeItem(LS_KEY);
-    renderSetup();
+    var then = afterKeySaved;
+    closeKeySheet();
+    $('keyBtn').classList.toggle('missing', !v);
+    if (v) setupError('');
+    if (v && then) then();
+  });
+  $('endSavedBtn').addEventListener('click', function () {
+    var saved = load(LS_GAME);
+    if (!saved) return renderSetup();
+    if (!confirm('End the "' + saved.theme + '" game and see the final scores?')) return;
+    game = saved;
+    showOver();
   });
   $('resumeBtn').addEventListener('click', function () {
     game = load(LS_GAME);
@@ -678,8 +745,7 @@
     unlockAudio();
     // Pick up a name typed but not yet added.
     if ($('playerInput').value.trim()) { $('playerInput').value.split(',').forEach(addPlayer); $('playerInput').value = ''; }
-    var key = $('keyInput').value.trim();
-    if (key) localStorage.setItem(LS_KEY, key);
+    var key = localStorage.getItem(LS_KEY) || '';
     setup.theme = $('themeInput').value.trim();
     save(LS_SETUP, setup);
     if (setup.mode === 'teams') {
@@ -692,7 +758,7 @@
   $('startBtn').addEventListener('click', function () {
     var s = readSetup();
     if (!s) return;
-    if (!s.key) { $('keyDetails').open = true; return setupError('Paste your Claude API key first.'); }
+    if (!s.key) { setupError('Add your Claude API key first (the key button, top right).'); return openKeySheet(function () { $('startBtn').click(); }); }
     var existing = findSet(setup.theme);
     generate(setup.theme, s.key, existing ? existing.cards.map(function (c) { return c.word; }) : []);
   });
