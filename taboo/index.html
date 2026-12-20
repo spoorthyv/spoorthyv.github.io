@@ -128,7 +128,7 @@
 
   /* Saved theme pills */
   .pills {
-    display: flex; gap: 8px; overflow-x: auto; margin: 10px -20px 0; padding: 2px 20px 6px;
+    display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px 6px; align-items: center;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
   .pills::-webkit-scrollbar { display: none; }
@@ -140,6 +140,20 @@
   .pill small { color: var(--muted); font-weight: 700; font-size: 12px; }
   .pill.on { background: var(--purple); border-color: var(--purple); color: #fff; }
   .pill.on small { color: rgba(255, 255, 255, .8); }
+  .pill:not(.on) .x { display: none; }
+  .add-pill {
+    flex: none; height: 44px; min-width: 44px; padding: 0 12px; border-radius: 999px;
+    background: var(--card); border: 2px dashed #c9c9d8; color: var(--purple);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 15px;
+  }
+  .add-pill svg { width: 18px; height: 18px; }
+  .pill.draft { padding: 0 6px 0 0; cursor: text; }
+  .pill.draft input {
+    border: 0; outline: none; background: transparent; color: inherit; font-weight: 600;
+    font-size: 16px; padding: 9px 4px 9px 14px; width: auto; min-width: 0;
+  }
+  .pill.draft input::placeholder { color: var(--muted); font-weight: 500; }
+  .pill.draft.on input::placeholder { color: rgba(255, 255, 255, .7); }
   .pill .x {
     width: 20px; height: 20px; margin: 0 -6px 0 2px; border-radius: 50%; background: rgba(255, 255, 255, .25);
     display: inline-flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1;
@@ -296,7 +310,6 @@
       <span class="key-dot"></span>
     </button>
   </div>
-  <p class="sub">Describe the word without saying it, or any of the words under it.</p>
 
   <div class="resume" id="resumeBox">
     <p><b>Game in progress</b><span id="resumeInfo"></span></p>
@@ -326,9 +339,8 @@
     </div>
   </div>
 
-  <label class="field-label" for="themeInput">Theme</label>
-  <input class="input" id="themeInput" placeholder="Type a new theme, e.g. 90s movies" maxlength="120" enterkeyhint="done">
-  <div class="pills" id="themePills" style="display:none"></div>
+  <label class="field-label">Theme</label>
+  <div class="pills" id="themePills"></div>
 
   <label class="field-label">Seconds per turn</label>
   <div class="seg" id="timeSeg">
@@ -551,21 +563,58 @@
   function fmtDate(ms) {
     try { return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; }
   }
-  function renderLibrary() {
+  // Theme row: a "+" button, an optional pill being typed ("draft"), then one pill per saved theme.
+  var draft = null;   // null = no draft pill; otherwise its text
+  var sel = null;     // null, 'draft', or the name of a saved theme
+  function currentTheme() { return sel === 'draft' ? (draft || '') : (sel || ''); }
+  // Every visit to the setup screen starts with no theme picked.
+  function clearThemeSelection() { draft = null; sel = null; setup.theme = ''; save(LS_SETUP, setup); }
+  function syncTheme() {
+    setup.theme = currentTheme();
+    save(LS_SETUP, setup);
+    renderActions();
+  }
+  var measureCtx = null;
+  function sizeDraft(input) {
+    // Grow the pill with its text (or the placeholder when empty).
+    measureCtx = measureCtx || document.createElement('canvas').getContext('2d');
+    var cs = getComputedStyle(input);
+    measureCtx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    var w = measureCtx.measureText(input.value || input.placeholder).width;
+    // border-box: the width includes the input's own left/right padding.
+    input.style.width = Math.ceil(w + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4) + 'px';
+  }
+  function renderPills() {
     var lib = getLibrary().slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-    var wrap = $('themePills');
-    wrap.style.display = lib.length ? '' : 'none';
-    var current = normTheme($('themeInput').value);
-    wrap.innerHTML = lib.map(function (s) {
-      var on = normTheme(s.theme) === current;
+    if (sel && sel !== 'draft' && !findSet(sel)) sel = null;
+    var plusSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    var html = '<button class="add-pill" data-add aria-label="New theme">' + plusSvg +
+      (lib.length || draft !== null ? '' : 'New theme') + '</button>';
+    if (draft !== null) {
+      html += '<label class="pill draft' + (sel === 'draft' ? ' on' : '') + '">' +
+        '<input id="draftInput" value="' + esc(draft) + '" placeholder="New theme" maxlength="120" enterkeyhint="done" autocomplete="off"></label>';
+    }
+    html += lib.map(function (s) {
+      var on = sel !== 'draft' && normTheme(s.theme) === normTheme(sel);
       return '<button class="pill' + (on ? ' on' : '') + '" data-theme="' + esc(s.theme) + '">' + esc(s.theme) +
         ' <small>' + s.cards.length + '</small>' +
-        (on ? '<span class="x" data-del="' + esc(s.theme) + '" role="button" aria-label="Delete saved words for ' + esc(s.theme) + '">×</span>' : '') +
+        '<span class="x" data-del="' + esc(s.theme) + '" role="button" aria-label="Delete saved words for ' + esc(s.theme) + '">×</span>' +
         '</button>';
     }).join('');
+    $('themePills').innerHTML = html;
+    if ($('draftInput')) sizeDraft($('draftInput'));
+  }
+  // Update which pill looks selected without rebuilding the row (keeps the keyboard up while typing).
+  function markSelected() {
+    var pills = $('themePills').querySelectorAll('.pill');
+    for (var i = 0; i < pills.length; i++) {
+      var p = pills[i];
+      var on = p.classList.contains('draft') ? sel === 'draft' : (sel !== 'draft' && normTheme(p.dataset.theme) === normTheme(sel));
+      p.classList.toggle('on', on);
+    }
   }
   function renderActions() {
-    var set = findSet($('themeInput').value);
+    var set = findSet(currentTheme());
     if (set) {
       $('playSavedBtn').style.display = '';
       $('playSavedBtn').textContent = 'Play saved words (' + set.cards.length + ')';
@@ -576,29 +625,61 @@
       $('startBtn').textContent = 'Generate ' + CARD_COUNT + ' words';
       $('startBtn').classList.remove('light');
     }
-    renderLibrary();
   }
   $('themePills').addEventListener('click', function (e) {
+    var row = $('themePills');
+    if (e.target.closest('[data-add]')) {
+      if (draft === null) draft = '';
+      sel = 'draft';
+      renderPills();
+      row.scrollLeft = 0;
+      $('draftInput').focus();
+      setupError('');
+      syncTheme();
+      return;
+    }
     var del = e.target.closest('[data-del]');
     if (del) {
+      e.preventDefault();
       var t = del.dataset.del;
       if (!confirm('Delete the saved words for "' + t + '"?')) return;
-      var lib = getLibrary().filter(function (s) { return normTheme(s.theme) !== normTheme(t); });
-      save(LS_LIB, lib);
-      renderActions();
+      save(LS_LIB, getLibrary().filter(function (s) { return normTheme(s.theme) !== normTheme(t); }));
+      if (sel !== 'draft' && normTheme(sel) === normTheme(t)) sel = null;
+      var x = row.scrollLeft;
+      renderPills(); syncTheme();
+      row.scrollLeft = x;
       return;
     }
     var pill = e.target.closest('[data-theme]');
     if (!pill) return;
-    // Tapping the selected pill again clears it so you can type something new.
-    var t = pill.classList.contains('on') ? '' : pill.dataset.theme;
-    var x = $('themePills').scrollLeft;
-    $('themeInput').value = t;
-    setup.theme = t;
-    save(LS_SETUP, setup);
+    sel = pill.dataset.theme;
+    if (draft !== null && !draft.trim()) {
+      // Drop an empty "new theme" pill once something else is picked.
+      var x2 = row.scrollLeft;
+      draft = null;
+      renderPills();
+      row.scrollLeft = x2;
+    } else {
+      markSelected();
+    }
     setupError('');
-    renderActions();
-    $('themePills').scrollLeft = x;
+    syncTheme();
+  });
+  $('themePills').addEventListener('focusin', function (e) {
+    if (e.target.id !== 'draftInput' || sel === 'draft') return;
+    sel = 'draft';
+    markSelected();
+    syncTheme();
+  });
+  $('themePills').addEventListener('input', function (e) {
+    if (e.target.id !== 'draftInput') return;
+    draft = e.target.value;
+    sizeDraft(e.target);
+    setupError('');
+    syncTheme();
+  });
+  $('themePills').addEventListener('keydown', function (e) {
+    if (e.target.id === 'draftInput' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   });
 
   // ---------- Setup screen ----------
@@ -625,7 +706,7 @@
       return '<span class="chip">' + esc(p) + '<button data-i="' + i + '" aria-label="Remove ' + esc(p) + '">×</button></span>';
     }).join('');
     renderTeams();
-    $('themeInput').value = setup.theme || '';
+    renderPills();
     var btns = $('timeSeg').querySelectorAll('button');
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', +btns[i].dataset.s === setup.seconds);
     $('keyBtn').classList.toggle('missing', !localStorage.getItem(LS_KEY));
@@ -699,7 +780,6 @@
     save(LS_SETUP, setup);
     renderTeams();
   });
-  $('themeInput').addEventListener('input', function () { setup.theme = this.value; save(LS_SETUP, setup); renderActions(); });
   $('timeSeg').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b) return;
@@ -746,7 +826,7 @@
     // Pick up a name typed but not yet added.
     if ($('playerInput').value.trim()) { $('playerInput').value.split(',').forEach(addPlayer); $('playerInput').value = ''; }
     var key = localStorage.getItem(LS_KEY) || '';
-    setup.theme = $('themeInput').value.trim();
+    setup.theme = currentTheme().trim();
     save(LS_SETUP, setup);
     if (setup.mode === 'teams') {
       if (teamMembers(0).length < 2 || teamMembers(1).length < 2) { setupError('Each team needs at least 2 players.'); return null; }
@@ -913,6 +993,8 @@
       });
       if (cards.length < 10) throw new Error('Claude only came back with ' + cards.length + ' words. Try again or broaden the theme.');
       saveToLibrary(theme, cards);
+      setup.theme = theme;
+      save(LS_SETUP, setup);
       startGame(theme, cards);
     }).catch(function (err) {
       if (err.name === 'AbortError') { show('setup'); return; }
@@ -1169,9 +1251,9 @@
     localStorage.removeItem(LS_GAME);
     show('over');
   }
-  $('rematchBtn').addEventListener('click', function () { game = null; renderSetup(); show('setup'); $('themeInput').focus(); });
+  $('rematchBtn').addEventListener('click', function () { game = null; clearThemeSelection(); renderSetup(); show('setup'); });
   $('newGameBtn').addEventListener('click', function () {
-    game = null; setup.players = []; setup.team = {}; setup.theme = ''; save(LS_SETUP, setup); renderSetup(); show('setup');
+    game = null; setup.players = []; setup.team = {}; clearThemeSelection(); renderSetup(); show('setup');
   });
 
   // Pause automatically if the phone locks or the tab is hidden mid-turn.
@@ -1179,6 +1261,7 @@
     if (document.hidden && turn && !turn.paused && turn.card) $('timer').click();
   });
 
+  clearThemeSelection();
   renderSetup();
   show('setup');
 })();
