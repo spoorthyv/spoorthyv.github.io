@@ -170,7 +170,7 @@
 
   /* ---------- Player chips ---------- */
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; color: var(--ink); }
+  .chip { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: space-between; gap: 4px; padding: 6px 6px 6px 12px; color: var(--ink); }
   .chip button {
     width: 24px; height: 24px; border-radius: 6px; color: var(--int-text); font-size: 17px; line-height: 1;
     display: inline-flex; align-items: center; justify-content: center;
@@ -184,13 +184,12 @@
     font-size: 18px; color: #fff; padding: 6px 2px 8px;
   }
   .team-box .chips { margin-top: 0; gap: 6px; }
-  .team-box .chip { background: rgba(255, 255, 255, .22); color: #fff; padding: 6px 4px 6px 10px; max-width: 100%; }
+  .team-box .chip { flex-basis: 100%; background: rgba(255, 255, 255, .22); color: #fff; padding: 6px 4px 6px 10px; max-width: 100%; }
   .team-box .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .team-box .chip button { color: rgba(255, 255, 255, .8); }
   .team-box .none { color: rgba(255, 255, 255, .75); font-size: 14px; padding: 6px 2px; }
-  .teams-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }
-  .teams-foot p { margin: 0; font-size: 13px; color: var(--muted); }
-  .teams-foot button { font-family: var(--gs); color: var(--purple); font-weight: 700; font-size: 15px; padding: 6px 2px; white-space: nowrap; }
+  .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .link-btn { font-family: var(--gs); color: var(--purple); font-weight: 700; font-size: 15px; padding: 6px 2px; white-space: nowrap; }
 
   /* ---------- Theme pills (filter-pill style) ---------- */
   .pills {
@@ -405,20 +404,6 @@
     <button data-m="teams">Two teams</button>
   </div>
 
-  <label class="field-label" for="playerInput">Who's playing?</label>
-  <form class="row" id="playerForm" autocomplete="off">
-    <input class="input" id="playerInput" placeholder="Add a name" maxlength="24" enterkeyhint="done">
-    <button class="btn small" type="submit">Add</button>
-  </form>
-  <div class="chips" id="playerChips"></div>
-  <div id="teamsWrap" style="display:none">
-    <div class="teams" id="teamsBox"></div>
-    <div class="teams-foot">
-      <p>Tap a name to switch teams.</p>
-      <button id="shuffleTeamsBtn">Shuffle teams</button>
-    </div>
-  </div>
-
   <label class="field-label">Theme</label>
   <div class="pills" id="themePills"></div>
 
@@ -428,6 +413,19 @@
     <button data-s="60">60</button>
     <button data-s="90">90</button>
     <button data-s="120">120</button>
+  </div>
+
+  <div class="field-head">
+    <label class="field-label" for="playerInput">Who's playing?</label>
+    <button class="link-btn" id="shuffleTeamsBtn" type="button" style="display:none">Shuffle teams</button>
+  </div>
+  <form class="row" id="playerForm" autocomplete="off">
+    <input class="input" id="playerInput" placeholder="Add a name" maxlength="24" enterkeyhint="done">
+    <button class="btn small" type="submit">Add</button>
+  </form>
+  <div class="chips" id="playerChips"></div>
+  <div id="teamsWrap" style="display:none">
+    <div class="teams" id="teamsBox"></div>
   </div>
 
 
@@ -788,6 +786,7 @@
     for (var m = 0; m < modeBtns.length; m++) modeBtns[m].classList.toggle('on', modeBtns[m].dataset.m === setup.mode);
     $('playerChips').style.display = teams ? 'none' : '';
     $('teamsWrap').style.display = teams ? '' : 'none';
+    $('shuffleTeamsBtn').style.display = teams ? '' : 'none';
     $('playerChips').innerHTML = setup.players.map(function (p, i) {
       return '<span class="chip">' + esc(p) + '<button data-i="' + i + '" aria-label="Remove ' + esc(p) + '">×</button></span>';
     }).join('');
