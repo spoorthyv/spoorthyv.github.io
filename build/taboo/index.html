@@ -312,6 +312,19 @@
   .taboo-card li:last-child { border-bottom: 0; }
   .card-wrap { flex: 1; display: flex; position: relative; margin: 16px 0; }
   .card-wrap .taboo-card { margin: 0; }
+  /* swipe right = got it, left = taboo */
+  .card-wrap { touch-action: none; will-change: transform; }
+  .card-wrap.settle { transition: transform .2s ease-out; }
+  .card-wrap.fly { transition: transform .18s ease-in, opacity .18s ease-in; }
+  .card-wrap.enter { animation: cardIn .16s ease-out; }
+  @keyframes cardIn { from { transform: scale(.94); opacity: 0; } }
+  .stamp {
+    position: absolute; top: 22px; padding: 6px 12px 5px; border-radius: 8px; background: #fff;
+    font-family: var(--gs); font-weight: 700; font-size: 20px; letter-spacing: .3px;
+    opacity: 0; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  }
+  .stamp.yes { left: 18px; color: var(--green); transform: rotate(-10deg); }
+  .stamp.no { right: 18px; color: var(--red); transform: rotate(10deg); }
   .card-wrap .ring { position: absolute; inset: -6px; border-radius: 16px; border: 6px solid var(--green); opacity: 0; pointer-events: none; will-change: opacity; }
   .card-wrap .ring.r { border-color: var(--red); }
   .card-wrap .ring.go { animation: ringFade .3s ease-out; }
@@ -484,7 +497,7 @@
     <button class="timer" id="timer" aria-label="Pause">60</button>
     <div class="pts" id="turnPts">0</div>
   </div>
-  <div class="card-wrap">
+  <div class="card-wrap" id="cardWrap">
     <div class="taboo-card" id="card">
       <div class="target" id="cardWord"></div>
       <div class="strip">
@@ -494,6 +507,8 @@
       <div class="paused-cover">Paused<small>Tap the timer to resume</small></div>
     </div>
     <div class="ring" id="cardRing"></div>
+    <div class="stamp yes" id="stampYes">Got it +1</div>
+    <div class="stamp no" id="stampNo">Taboo −1</div>
   </div>
   <div class="actions">
     <button class="btn red" id="tabooBtn">Taboo<span>−1</span></button>
@@ -1204,15 +1219,64 @@
     r.classList.toggle('r', result === 'taboo');
     restartAnim(r, 'go');
   }
-  function mark(result) {
+  function mark(result, swiped) {
     if (!turn || !turn.card || turn.paused) return;
     turn.results.push({ card: turn.card, result: result });
     if (result === 'skip') game.deck.push(turn.card);  // skipped words go to the bottom of the pile
-    flash(result);
+    if (!swiped) flash(result);
     buzz(result === 'taboo' ? [80, 60, 80] : 30);
     drawCard();
     if (turn) renderTurn();
   }
+  // ---------- Swipe the card: right = got it, left = taboo ----------
+  (function () {
+    var wrap = $('cardWrap'), yes = $('stampYes'), no = $('stampNo');
+    var drag = null;
+    function setX(dx) {
+      wrap.style.transform = dx ? 'translateX(' + dx + 'px) rotate(' + (dx / 20) + 'deg)' : '';
+      var p = Math.min(1, Math.abs(dx) / 90);
+      yes.style.opacity = dx > 0 ? p : 0;
+      no.style.opacity = dx < 0 ? p : 0;
+    }
+    wrap.addEventListener('pointerdown', function (e) {
+      if (!turn || !turn.card || turn.paused || drag) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), dx: 0 };
+      wrap.classList.remove('settle', 'fly', 'enter');
+      try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    wrap.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.dx = e.clientX - drag.x;
+      setX(drag.dx);
+    });
+    function release(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = drag.dx, dt = Math.max(1, Date.now() - drag.t);
+      drag = null;
+      var w = wrap.offsetWidth;
+      var fast = Math.abs(dx) > 40 && Math.abs(dx) / dt > 0.5;
+      if (e.type !== 'pointercancel' && turn && turn.card && !turn.paused && (Math.abs(dx) > w * 0.28 || fast)) {
+        var dir = dx > 0 ? 1 : -1;
+        wrap.classList.add('fly');
+        wrap.style.transform = 'translateX(' + dir * (w + 80) + 'px) rotate(' + dir * 18 + 'deg)';
+        wrap.style.opacity = '0';
+        setTimeout(function () {
+          wrap.classList.remove('fly');
+          wrap.style.opacity = '';
+          setX(0);
+          mark(dir > 0 ? 'correct' : 'taboo', true);
+          void wrap.offsetWidth;
+          wrap.classList.add('enter');
+        }, 180);
+      } else {
+        wrap.classList.add('settle');
+        setX(0);
+      }
+    }
+    wrap.addEventListener('pointerup', release);
+    wrap.addEventListener('pointercancel', release);
+  })();
+
   // Act on pointerdown so taps register instantly; click covers keyboard use.
   [['correctBtn', 'correct'], ['tabooBtn', 'taboo'], ['skipBtn', 'skip']].forEach(function (b) {
     var el = $(b[0]);
