@@ -86,7 +86,7 @@
   .sub { font-family: var(--inter); color: var(--muted); font-size: 15px; line-height: 1.6; letter-spacing: 0.13px; margin: 0 0 18px; }
 
     .logo {
-    font-family: var(--gs); font-weight: 700; font-size: 50px; line-height: 1; color: var(--title);
+    font-family: var(--gs); font-weight: 700; font-size: 28px; line-height: 1; color: var(--title);
     letter-spacing: -0.5px; display: inline-flex; align-items: baseline; padding: 10px 0 0;
   }
 
@@ -178,16 +178,16 @@
 
   /* ---------- Teams: portfolio-card colored boxes ---------- */
   .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .team-box { background: var(--tc); border-radius: 12px; padding: 8px 10px 12px; min-width: 0; color: #fff; }
+  .team-box { background: var(--int-bg); border: 2px solid var(--tc); border-radius: 12px; padding: 6px 8px 10px; min-width: 0; color: var(--tc); }
   .team-box input {
     width: 100%; border: 0; outline: none; background: transparent; font-family: var(--gs); font-weight: 700;
-    font-size: 18px; color: #fff; padding: 6px 2px 8px;
+    font-size: 18px; color: var(--tc); padding: 6px 2px 8px;
   }
   .team-box .chips { margin-top: 0; gap: 6px; }
-  .team-box .chip { flex-basis: 100%; background: rgba(255, 255, 255, .22); color: #fff; padding: 6px 4px 6px 10px; max-width: 100%; }
+  .team-box .chip { flex-basis: 100%; background: var(--tc); color: #fff; padding: 6px 4px 6px 10px; max-width: 100%; }
   .team-box .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .team-box .chip button { color: rgba(255, 255, 255, .8); }
-  .team-box .none { color: rgba(255, 255, 255, .75); font-size: 14px; padding: 6px 2px; }
+  .team-box .none { color: var(--muted); font-size: 14px; padding: 6px 2px; }
   .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .link-btn { font-family: var(--gs); color: var(--purple); font-weight: 700; font-size: 15px; padding: 6px 2px; white-space: nowrap; }
 
@@ -399,7 +399,7 @@
     </div>
   </div>
 
-  <label class="field-label">How are you playing?</label>
+  <label class="field-label">Mode</label>
   <div class="seg" id="modeSeg">
     <button data-m="solo">Free-for-all</button>
     <button data-m="teams">Two teams</button>
