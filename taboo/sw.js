@@ -1,5 +1,5 @@
 // Offline support for the Taboo app. Bump VERSION when files change.
-var VERSION = 'taboo-v2';
+var VERSION = 'taboo-v3';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'fonts/InstrumentSerif-Regular.woff2', 'fonts/InstrumentSerif-Italic.woff2',
