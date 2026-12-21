@@ -80,7 +80,7 @@
 
   .logo { font-family: var(--serif); font-style: italic; font-size: 40px; line-height: 1; color: var(--accent); letter-spacing: 0.4px; padding: 8px 0 0; }
 
-  .field-label { display: block; font-family: var(--serif); font-size: 26px; line-height: 1.2; color: var(--text); letter-spacing: 0.3px; margin: 22px 0 10px; }
+  .field-label { display: block; font-family: var(--serif); font-size: 22px; line-height: 1.2; color: var(--text); letter-spacing: 0.3px; margin: 22px 0 10px; }
 
   /* ---------- Inputs ---------- */
   .input {
@@ -139,6 +139,25 @@
     color: var(--dim); transition: background-color .2s, color .2s;
   }
   #modeSeg button.on { background: var(--accent); color: var(--on-accent); }
+  #modeSeg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  #modeSeg svg { width: 18px; height: 18px; flex: none; }
+  /* Name entry: input and Add button share one tray, like the mode picker */
+  .add-tray {
+    display: flex; gap: 6px; padding: 6px; background: #000;
+    border: 1px solid var(--control-border); border-radius: 16px; transition: border-color .2s;
+  }
+  .add-tray:focus-within { border-color: rgba(255, 255, 255, .45); }
+  .add-tray input {
+    flex: 1; min-width: 0; padding: 10px 10px; background: transparent; border: 0; outline: none;
+    font-size: 16px; color: var(--text);
+  }
+  .add-tray input::placeholder { color: var(--muted); }
+  .add-tray button {
+    flex: none; padding: 0 20px; border-radius: 10px; font-weight: 600; font-size: 16px;
+    background: var(--accent); color: var(--on-accent); transition: background-color .2s, color .2s, transform .08s;
+  }
+  .add-tray button:active { transform: scale(0.96); }
+  .add-tray button:disabled { background: var(--surface-2); color: var(--muted); pointer-events: none; }
   /* Seconds + theme + player pills: the case study's rounded pills */
   #timeSeg { display: flex; gap: 8px; }
   #timeSeg button, .chip, .pill, .add-pill {
@@ -205,7 +224,17 @@
   .spacer { flex: 1; min-height: 28px; }
   #setup .spacer { min-height: 44px; }
   .stack { display: flex; flex-direction: column; gap: 8px; }
-  .start-box { border-top: 1px solid var(--control-border); padding-top: 18px; }
+  /* Start game stays pinned to the bottom; the setup scrolls under it */
+  #setup { padding-bottom: 0; }
+  .start-box {
+    position: sticky; bottom: 0; z-index: 5; margin: 0 -20px;
+    padding: 16px 20px calc(16px + var(--safe-bottom)); background: var(--bg);
+    border-top: 1px solid var(--control-border);
+  }
+  .start-box::before {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(12, 12, 13, 0), var(--bg));
+  }
   .error {
     background: rgba(255, 122, 107, .12); border: 1px solid rgba(255, 122, 107, .28); color: #ffb3a9;
     padding: 12px 14px; border-radius: 12px; margin-top: 18px; font-size: 15px; line-height: 1.5; display: none;
@@ -390,31 +419,31 @@
 
   <label class="field-label">Mode</label>
   <div class="seg" id="modeSeg">
-    <button data-m="solo">Free-for-all</button>
-    <button data-m="teams">Two teams</button>
+    <button data-m="solo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Solo</button>
+    <button data-m="teams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/></svg>Teams</button>
   </div>
 
   <div class="field-head">
-    <label class="field-label">Theme</label>
+    <label class="field-label">Category</label>
     <button class="link-btn" id="regenBtn" type="button" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Regenerate</button>
   </div>
   <div class="pills" id="themePills"></div>
 
-  <label class="field-label">Seconds per turn</label>
+  <label class="field-label">Turn length</label>
   <div class="seg" id="timeSeg">
-    <button data-s="30">30</button>
-    <button data-s="60">60</button>
-    <button data-s="90">90</button>
-    <button data-s="120">120</button>
+    <button data-s="30">30s</button>
+    <button data-s="60">60s</button>
+    <button data-s="90">90s</button>
+    <button data-s="120">120s</button>
   </div>
 
   <div class="field-head">
-    <label class="field-label" for="playerInput">Who's playing?</label>
+    <label class="field-label" for="playerInput" id="playersLabel">Players</label>
     <button class="link-btn" id="shuffleTeamsBtn" type="button" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Shuffle</button>
   </div>
-  <form class="row" id="playerForm" autocomplete="off">
-    <input class="input" id="playerInput" placeholder="Add a name" maxlength="24" enterkeyhint="done">
-    <button class="btn small" type="submit">Add</button>
+  <form class="add-tray" id="playerForm" autocomplete="off">
+    <input id="playerInput" placeholder="Add a name" maxlength="24" enterkeyhint="done">
+    <button type="submit" id="addPlayerBtn" disabled>Add</button>
   </form>
   <div class="chips" id="playerChips"></div>
   <div id="teamsWrap" style="display:none">
@@ -802,7 +831,8 @@
     for (var m = 0; m < modeBtns.length; m++) modeBtns[m].classList.toggle('on', modeBtns[m].dataset.m === setup.mode);
     $('playerChips').style.display = teams ? 'none' : '';
     $('teamsWrap').style.display = teams ? '' : 'none';
-    $('shuffleTeamsBtn').style.display = teams ? '' : 'none';
+    $('shuffleTeamsBtn').style.display = teams && setup.players.length ? '' : 'none';
+    $('playersLabel').textContent = teams ? 'Teams' : 'Players';
     $('playerChips').innerHTML = setup.players.map(function (p, i) {
       return '<span class="chip">' + esc(p) + '<button data-i="' + i + '" aria-label="Remove ' + esc(p) + '">×</button></span>';
     }).join('');
@@ -839,10 +869,14 @@
   $('playerForm').addEventListener('submit', function (e) {
     e.preventDefault();
     // Allow "Ana, Ben, Cy" in one go.
+    if (!$('playerInput').value.trim()) return;
     $('playerInput').value.split(',').forEach(addPlayer);
     $('playerInput').value = '';
+    syncAddBtn();
     $('playerInput').focus();
   });
+  function syncAddBtn() { $('addPlayerBtn').disabled = !$('playerInput').value.trim(); }
+  $('playerInput').addEventListener('input', syncAddBtn);
   function removePlayerClick(e) {
     var b = e.target.closest('button[data-i]');
     if (b) {
@@ -925,7 +959,7 @@
   function readSetup() {
     unlockAudio();
     // Pick up a name typed but not yet added.
-    if ($('playerInput').value.trim()) { $('playerInput').value.split(',').forEach(addPlayer); $('playerInput').value = ''; }
+    if ($('playerInput').value.trim()) { $('playerInput').value.split(',').forEach(addPlayer); $('playerInput').value = ''; syncAddBtn(); }
     var key = localStorage.getItem(LS_KEY) || '';
     setup.theme = currentTheme().trim();
     save(LS_SETUP, setup);
