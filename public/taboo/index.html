@@ -156,19 +156,26 @@
   }
   #modeSeg button.on { background: var(--purple); color: #fff; }
   /* Seconds: the portfolio filter pills */
-  #timeSeg, .opt-seg { display: flex; gap: 10px; }
-  .opt-seg { margin-top: 10px; }
-  #timeSeg button, .opt-seg button, .chip, .pill, .add-pill {
+  #timeSeg { display: flex; gap: 10px; }
+  /* Saved / new words: a compact version of the mode tab bar */
+  .opt-seg {
+    display: flex; gap: 3px; padding: 4px; margin-top: 10px; background: #fff;
+    border: 1.5px solid var(--hairline); border-radius: 12px;
+  }
+  .opt-seg button {
+    flex: 1; padding: 8px 6px; border-radius: 8px; font-family: var(--gs); font-weight: 700; font-size: 14px;
+    color: var(--int-text); transition: background-color .3s, color .3s;
+  }
+  .opt-seg button.on { background: var(--purple); color: #fff; }
+  #timeSeg button, .chip, .pill, .add-pill {
     font-family: var(--gs); font-weight: 600; font-size: 15px; line-height: 1;
     border-radius: 8px; background: var(--int-bg); color: var(--muted); transition: background-color .3s, color .3s;
   }
   #timeSeg button { flex: 1; padding: 13px 0; font-size: 16px; }
-  .opt-seg button { flex: 1; padding: 13px 6px; font-size: 15px; }
-  .opt-seg small { font-weight: 500; opacity: .75; margin-left: 4px; }
-  #timeSeg button.on, .opt-seg button.on { background: var(--purple); color: #fff; }
+  #timeSeg button.on { background: var(--purple); color: #fff; }
   @media (hover: hover) {
-    #timeSeg button:not(.on):hover, .opt-seg button:not(.on):hover, .pill:not(.on):hover, .add-pill:hover { background: var(--int-bg-hover); color: #424242; }
-    #modeSeg button:not(.on):hover { background: var(--int-bg); color: var(--int-text-hover); }
+    #timeSeg button:not(.on):hover, .pill:not(.on):hover, .add-pill:hover { background: var(--int-bg-hover); color: #424242; }
+    #modeSeg button:not(.on):hover, .opt-seg button:not(.on):hover { background: var(--int-bg); color: var(--int-text-hover); }
   }
 
   /* ---------- Player chips ---------- */
@@ -426,7 +433,7 @@
   <label class="field-label">Theme</label>
   <div class="pills" id="themePills"></div>
   <div class="opt-seg" id="wordSeg" style="display:none">
-    <button data-w="saved" id="wordSaved">Use saved words</button>
+    <button data-w="saved" id="wordSaved">Use saved</button>
     <button data-w="new" id="wordNew">Generate new</button>
   </div>
 
@@ -743,8 +750,7 @@
     var set = theme ? findSet(theme) : null;
     $('wordSeg').style.display = set ? '' : 'none';
     if (set) {
-      $('wordSaved').innerHTML = 'Use saved<small>' + set.cards.length + '</small>';
-      $('wordNew').innerHTML = 'Generate ' + CARD_COUNT + ' new';
+      if (!wordSrc) wordSrc = 'saved';
       $('wordSaved').classList.toggle('on', wordSrc === 'saved');
       $('wordNew').classList.toggle('on', wordSrc === 'new');
     }
@@ -754,7 +760,6 @@
       if (teamMembers(0).length < 2 || teamMembers(1).length < 2) need.push('2 players per team');
     } else if (setup.players.length < 2) need.push('at least 2 players');
     if (!theme) need.push('a theme');
-    else if (set && !wordSrc) need.push('saved or new words');
     $('startBtn').disabled = need.length > 0;
     $('startNeed').textContent = need.length ? 'Pick ' + need.join(', ') + ' to start.'
       : (set && wordSrc === 'saved') ? 'Playing ' + set.cards.length + ' saved words.'
