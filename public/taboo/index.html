@@ -114,7 +114,12 @@
   }
 
   /* ---------- Header ---------- */
-  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  .top-row { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .top-row .logo { grid-column: 2; text-align: center; }
+  .top-row .icon-btn { grid-column: 3; justify-self: end; background: transparent; border: 0; }
+  .top-row .icon-btn .key-dot { top: 6px; right: 3px; width: 10px; height: 10px; border-width: 2px; }
+  .board-head { align-items: center; }
+  .board-head h2 { margin: 0; }
   .icon-btn {
     position: relative; flex: none; width: 44px; height: 44px; border-radius: 12px;
     background: var(--surface); border: 1px solid var(--control-border); color: var(--dim);
@@ -224,9 +229,9 @@
   .spacer { flex: 1; min-height: 28px; }
   #setup .spacer { min-height: 44px; }
   .stack { display: flex; flex-direction: column; gap: 8px; }
-  /* Start game stays pinned to the bottom; the setup scrolls under it */
-  #setup { padding-bottom: 0; }
-  .start-box {
+  /* Bottom buttons stay pinned in a frosted-glass dock; content scrolls under it */
+  #setup, #loading, #ready, #summary, #board, #over { padding-bottom: 0; }
+  .dock {
     position: sticky; bottom: 0; z-index: 5; margin: 0 -20px;
     padding: 16px 20px calc(16px + var(--safe-bottom));
     background: rgba(12, 12, 13, .55);
@@ -452,7 +457,7 @@
 
   <div class="error" id="setupError"></div>
   <div class="spacer"></div>
-  <div class="start-box">
+  <div class="dock">
     <button class="btn" id="startBtn" disabled>Start game</button>
   </div>
 </section>
@@ -479,7 +484,7 @@
     <div class="progress"><div id="progressBar"></div></div>
     <div class="loading-count" id="loadingCount">Getting started…</div>
   </div>
-  <button class="btn ghost" id="cancelLoadBtn">Cancel</button>
+  <div class="dock"><button class="btn ghost" id="cancelLoadBtn">Cancel</button></div>
 </section>
 
 <!-- ============ READY ============ -->
@@ -490,7 +495,7 @@
     <div class="big-name" id="readyName"></div>
     <p class="meta" id="readyMeta"></p>
   </div>
-  <div class="stack">
+  <div class="dock stack">
     <button class="btn" id="goBtn">Start turn</button>
     <button class="btn ghost" id="readyScoresBtn">Scores</button>
   </div>
@@ -533,18 +538,20 @@
   <p class="tip">Tap a word to fix a mistake.</p>
   <ul class="result-list" id="resultList"></ul>
   <div class="spacer"></div>
-  <button class="btn" id="confirmBtn">Save score</button>
+  <div class="dock"><button class="btn" id="confirmBtn">Save score</button></div>
 </section>
 
 <!-- ============ SCOREBOARD ============ -->
 <section class="screen" id="board">
-  <h2 id="boardTitle">Scores</h2>
+  <div class="field-head board-head">
+    <h2 id="boardTitle">Scores</h2>
+    <button class="link-btn" id="endGameBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg>End game</button>
+  </div>
   <p class="sub" id="boardSub"></p>
   <ul class="scores" id="scoreList"></ul>
   <div class="spacer"></div>
-  <div class="stack">
+  <div class="dock">
     <button class="btn" id="nextBtn">Next turn</button>
-    <button class="btn ghost" id="endGameBtn">End game</button>
   </div>
 </section>
 
@@ -557,7 +564,7 @@
   </div>
   <ul class="scores" id="finalList"></ul>
   <div class="spacer"></div>
-  <div class="stack">
+  <div class="dock stack">
     <p class="tip" id="tieTip" style="display:none;text-align:center;margin:0 0 4px"></p>
     <button class="btn" id="suddenBtn" style="display:none">Sudden death</button>
     <button class="btn" id="moreRoundBtn" style="display:none">Play another round</button>
