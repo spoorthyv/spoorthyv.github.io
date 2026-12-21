@@ -321,11 +321,19 @@
     text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums;
   }
   .turn-top .pts { text-align: right; color: var(--muted); }
+  /* Thick white ring that runs down with the clock (--p goes from 1 to 0) */
+  @property --p { syntax: '<number>'; inherits: false; initial-value: 1; }
   .timer {
+    --p: 1; --fill: #000;
     font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff;
-    padding: 6px 18px; border-radius: 14px; background: #000; border: 1px solid var(--control-border); min-width: 96px; text-align: center;
+    padding: 4px 16px; border-radius: 16px; min-width: 96px; text-align: center;
+    border: 4px solid transparent;
+    background:
+      linear-gradient(var(--fill), var(--fill)) padding-box,
+      conic-gradient(#fff calc(var(--p) * 360deg), rgba(255, 255, 255, .12) 0) border-box;
+    transition: --p .25s linear;
   }
-  .timer.low { color: #fff; background: #b8322a; border-color: #b8322a; animation: pulse 1s infinite; }
+  .timer.low { --fill: #b8322a; animation: pulse 1s infinite; }
   @keyframes pulse { 50% { transform: scale(1.06); } }
 
   /* The word card: a dark case-study frame, serif word on top, taboo list below. --cc tints it per team. */
@@ -381,6 +389,7 @@
   .actions .btn { flex-direction: column; gap: 2px; padding: 18px 6px; font-size: 18px; min-height: 84px; }
   .actions .btn span { font-size: 13px; font-weight: 500; opacity: .8; }
   .turn-foot { display: flex; justify-content: space-between; margin-top: 8px; }
+  #turn { padding-bottom: 0; }
   .turn-foot button { color: var(--muted); font-size: 15px; font-weight: 500; padding: 8px 4px; }
 
   /* ---------- Summary ---------- */
@@ -549,8 +558,8 @@
     <button class="btn grey" id="skipBtn">Skip<span>free</span></button>
     <button class="btn green" id="correctBtn">Got it<span>+1</span></button>
   </div>
-  <div class="turn-foot">
-    <button id="undoBtn">↶ Undo</button>
+  <div class="dock turn-foot">
+    <button id="undoBtn">Undo</button>
     <button id="endTurnBtn">End turn</button>
   </div>
 </section>
@@ -1283,6 +1292,7 @@
   function renderTurn() {
     var secs = Math.max(0, Math.ceil(turn.remaining));
     $('timer').textContent = secs;
+    $('timer').style.setProperty('--p', Math.max(0, Math.min(1, turn.remaining / game.seconds)));
     $('timer').classList.toggle('low', secs <= 10 && !turn.paused);
     $('turnPts').textContent = fmtPts(turnPoints()) + ' pts';
     $('undoBtn').style.visibility = turn.results.length ? 'visible' : 'hidden';
