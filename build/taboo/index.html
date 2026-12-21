@@ -787,7 +787,7 @@
   function renderActions() {
     var theme = currentTheme().trim();
     var set = theme ? findSet(theme) : null;
-    $('regenBtn').style.display = set ? '' : 'none';
+    $('regenBtn').style.display = set && !isGeneral(set.theme) ? '' : 'none';
     // What's still missing before the game can start
     var need = [];
     if (setup.mode === 'teams') {
