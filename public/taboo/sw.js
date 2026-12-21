@@ -1,8 +1,8 @@
 // Offline support for the Taboo app. Bump VERSION when files change.
-var VERSION = 'taboo-v1';
+var VERSION = 'taboo-v2';
 var FILES = [
   './', 'index.html', 'manifest.webmanifest',
-  'fonts/GoogleSans-Regular.woff2', 'fonts/GoogleSans-Medium.woff2', 'fonts/GoogleSans-Bold.woff2',
+  'fonts/InstrumentSerif-Regular.woff2', 'fonts/InstrumentSerif-Italic.woff2',
   'fonts/InterUI-Regular.woff2', 'fonts/InterUI-Medium.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'
 ];
