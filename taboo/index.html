@@ -154,12 +154,18 @@
     display: flex; gap: 6px; padding: 6px; background: #000;
     border: 1px solid var(--control-border); border-radius: 16px; transition: border-color .2s;
   }
+  /* The add box sits under the names / teams, nearer the thumb */
+  #playerForm { margin-top: 12px; }
+  #playerChips:empty { margin-top: 0; }
   .add-tray:focus-within { border-color: rgba(255, 255, 255, .45); }
   .add-tray input {
     flex: 1; min-width: 0; padding: 10px 10px; background: transparent; border: 0; outline: none;
     font-size: 16px; color: var(--text);
   }
   .add-tray input::placeholder { color: var(--muted); }
+  /* type="search" keeps iOS from offering contact autofill; hide its built-in styling */
+  .add-tray input { -webkit-appearance: none; appearance: none; }
+  .add-tray input::-webkit-search-cancel-button, .add-tray input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
   .add-tray button {
     flex: none; padding: 0 20px; border-radius: 10px; font-weight: 600; font-size: 16px;
     background: var(--accent); color: var(--on-accent); transition: background-color .2s, color .2s, transform .08s;
@@ -479,14 +485,14 @@
     <label class="field-label" for="playerInput" id="playersLabel">Players</label>
     <button class="link-btn" id="shuffleTeamsBtn" type="button" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Shuffle</button>
   </div>
-  <form class="add-tray" id="playerForm" autocomplete="off">
-    <input id="playerInput" placeholder="Add a name" maxlength="24" enterkeyhint="done">
-    <button type="submit" id="addPlayerBtn" disabled>Add</button>
-  </form>
   <div class="chips" id="playerChips"></div>
   <div id="teamsWrap" style="display:none">
     <div class="teams" id="teamsBox"></div>
   </div>
+  <form class="add-tray" id="playerForm" autocomplete="off">
+    <input id="playerInput" type="search" placeholder="Add a player" maxlength="24" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false">
+    <button type="submit" id="addPlayerBtn" disabled>Add</button>
+  </form>
 
 
   <div class="error" id="setupError"></div>
@@ -861,7 +867,7 @@
     $('teamsBox').innerHTML = [0, 1].map(function (t) {
       var members = teamMembers(t);
       return '<div class="team-box" style="--tc:' + TEAM_COLORS[t] + '">' +
-        '<input data-team-name="' + t + '" value="' + esc(setup.teamNames[t]) + '" maxlength="20" aria-label="Team ' + (t + 1) + ' name">' +
+        '<input data-team-name="' + t + '" value="' + esc(setup.teamNames[t]) + '" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Team ' + (t + 1) + ' name">' +
         '<div class="chips">' + (members.length ? members.map(function (p) {
           var i = setup.players.indexOf(p);
           return '<span class="chip"><span data-move="' + i + '">' + esc(p) + '</span><button data-i="' + i + '" aria-label="Remove ' + esc(p) + '">×</button></span>';
