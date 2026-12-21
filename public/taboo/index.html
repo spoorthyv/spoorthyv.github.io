@@ -8,9 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Taboo</title>
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="icons/favicon-32.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Taboo">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preload" href="fonts/GoogleSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   /* Fonts and colors are the portfolio's own (src/files/fonts, src/stylesheets/variables.scss). */
   @font-face { font-family: 'Google Sans'; src: url('fonts/GoogleSans-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
@@ -1470,6 +1473,10 @@
   renderSetup();
   show('setup');
 })();
+  // Installable app: offline support via a service worker (needs https or localhost).
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
 </script>
 </body>
 </html>
