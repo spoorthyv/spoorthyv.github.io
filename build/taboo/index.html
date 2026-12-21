@@ -321,7 +321,7 @@
     text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums;
   }
   .turn-top .pts { text-align: right; color: var(--muted); }
-  /* Thick white ring that runs down with the clock (--p goes from 1 to 0) */
+  /* Thick white ring that empties clockwise from 12 o'clock as the clock runs (--p goes from 1 to 0) */
   @property --p { syntax: '<number>'; inherits: false; initial-value: 1; }
   .timer {
     --p: 1; --fill: #000;
@@ -330,7 +330,7 @@
     border: 4px solid transparent;
     background:
       linear-gradient(var(--fill), var(--fill)) padding-box,
-      conic-gradient(#fff calc(var(--p) * 360deg), rgba(255, 255, 255, .12) 0) border-box;
+      conic-gradient(rgba(255, 255, 255, .12) calc((1 - var(--p)) * 360deg), #fff 0) border-box;
     transition: --p .25s linear;
   }
   .timer.low { --fill: #b8322a; animation: pulse 1s infinite; }
