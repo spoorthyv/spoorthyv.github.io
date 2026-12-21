@@ -552,13 +552,16 @@
 <!-- ============ GAME OVER ============ -->
 <section class="screen" id="over">
   <div style="text-align:center">
-    <div class="trophy">🏆</div>
+    <div class="trophy" id="overIcon">🏆</div>
     <h2 id="winnerText"></h2>
     <p class="sub" id="overSub"></p>
   </div>
   <ul class="scores" id="finalList"></ul>
   <div class="spacer"></div>
   <div class="stack">
+    <p class="tip" id="tieTip" style="display:none;text-align:center;margin:0 0 4px"></p>
+    <button class="btn" id="suddenBtn" style="display:none">Sudden death</button>
+    <button class="btn" id="moreRoundBtn" style="display:none">Play another round</button>
     <button class="btn" id="rematchBtn">New game, same players</button>
     <button class="btn ghost" id="newGameBtn">Start over</button>
   </div>
@@ -844,7 +847,7 @@
 
     var saved = load(LS_GAME);
     if (saved && saved.deck && saved.deck.length) {
-      $('resumeInfo').textContent = '"' + saved.theme + '" · ' + saved.deck.length + ' words left';
+      $('resumeInfo').textContent = '"' + saved.theme + '" · round ' + (saved.round || 1);
       $('resumeBox').classList.add('show');
     } else {
       $('resumeBox').classList.remove('show');
@@ -1155,7 +1158,9 @@
       players: setup.players.map(function (n) { return { name: n, score: 0, team: teamOf(n) }; }),
       deck: shuffle(cards),
       totalCards: cards.length,
-      turn: 0
+      turn: 0,
+      round: 1,
+      roundStart: 0
     };
     if (game.mode === 'teams') {
       game.teams = [0, 1].map(function (t) {
@@ -1166,11 +1171,22 @@
     showReady();
   }
   function isTeams() { return game.mode === 'teams'; }
-  // Teams take turns; within a team, the clue-giver rotates.
-  function currentTeam() { return isTeams() ? game.teams[game.turn % 2] : null; }
+  // A round is everyone giving clues once. In team mode both teams get the same number of
+  // turns, so the smaller team's players may go twice.
+  function roundLen() {
+    if (!isTeams()) return game.players.length;
+    return 2 * Math.max(game.teams[0].members.length, game.teams[1].members.length);
+  }
+  function roundTurn() { return game.turn - (game.roundStart || 0); }
+  // Teams take turns; within a team, the clue-giver rotates. During sudden death only the
+  // tied players / teams play, in game.sd.order.
+  function currentTeam() {
+    if (!isTeams()) return null;
+    return game.teams[game.sd ? game.sd.order[game.sd.i] : game.turn % 2];
+  }
   function playerByName(n) { return game.players.filter(function (p) { return p.name === n; })[0]; }
   function currentPlayer() {
-    if (!isTeams()) return game.players[game.turn % game.players.length];
+    if (!isTeams()) return game.sd ? playerByName(game.sd.order[game.sd.i]) : game.players[game.turn % game.players.length];
     var t = currentTeam();
     return playerByName(t.members[t.next % t.members.length]);
   }
@@ -1178,12 +1194,17 @@
     return names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
   }
 
+  function progressText() {
+    if (game.sd) return 'Sudden death · turn ' + (game.sd.i + 1) + ' of ' + game.sd.order.length;
+    return 'Round ' + (game.round || 1) + ' · turn ' + Math.min(roundTurn() + 1, roundLen()) + ' of ' + roundLen();
+  }
   function showReady() {
+    if (game.roundOver) return showResults(false);
     var p = currentPlayer();
     $('readyName').textContent = p.name;
-    var meta = game.seconds + ' seconds · ' + game.deck.length + ' words left';
+    var meta = progressText() + ' · ' + game.seconds + ' seconds';
     if (isTeams()) {
-      var t = currentTeam(), other = game.teams[(game.turn + 1) % 2];
+      var t = currentTeam(), other = game.teams[game.teams[0] === t ? 1 : 0];
       var guessers = t.members.filter(function (n) { return n !== p.name; });
       $('readyTeam').textContent = t.name;
       $('readyTeam').style.color = t.color;
@@ -1397,9 +1418,16 @@
     currentPlayer().score += pts;
     if (isTeams()) { currentTeam().score += pts; currentTeam().next++; }
     turn = null;
-    game.turn++;
+    if (game.sd) {
+      game.sd.i++;
+      if (game.sd.i >= game.sd.order.length) { game.sd = null; game.roundOver = true; game.sdPlayed = true; }
+    } else {
+      game.turn++;
+      if (roundTurn() >= roundLen()) game.roundOver = true;
+    }
     save(LS_GAME, game);
-    if (!game.deck.length) return showOver();
+    if (!game.deck.length) return showResults(true);
+    if (game.roundOver) return showResults(false);
     showBoard(true);
   });
 
@@ -1429,7 +1457,7 @@
   }
   function showBoard(afterTurn) {
     $('boardTitle').textContent = 'Scores';
-    $('boardSub').textContent = '"' + game.theme + '" · ' + game.deck.length + ' of ' + game.totalCards + ' words left';
+    $('boardSub').textContent = '"' + game.theme + '" · ' + progressText();
     $('scoreList').innerHTML = rankedHTML(true);
     $('nextBtn').textContent = afterTurn ? 'Next: ' + currentPlayer().name : 'Back';
     show('board');
@@ -1439,19 +1467,77 @@
     if (confirm('End the game and see final scores?')) showOver();
   });
 
-  function showOver() {
-    var sorted = (isTeams() ? game.teams : game.players).slice().sort(function (a, b) { return b.score - a.score; });
-    var winners = sorted.filter(function (p) { return p.score === sorted[0].score; });
-    $('winnerText').textContent = winners.length > 1
-      ? 'Tie: ' + winners.map(function (p) { return p.name; }).join(' & ')
+  function leaders() {
+    var list = isTeams() ? game.teams : game.players;
+    var top = Math.max.apply(null, list.map(function (p) { return p.score; }));
+    return list.filter(function (p) { return p.score === top; });
+  }
+  // Shown at the end of every round (final = false) and when the game is over for good.
+  // A tie at the end of a round offers sudden death: each tied player (or both teams) takes
+  // one more turn, and the most points wins. Still tied? Another sudden-death turn each.
+  function showResults(final) {
+    var winners = leaders();
+    var tie = winners.length > 1;
+    var canGo = !final && game.deck.length > 0;
+    var rounds = game.round || 1;
+    $('overIcon').textContent = tie ? '🤝' : '🏆';
+    $('winnerText').textContent = tie
+      ? (canGo ? 'It\'s a tie!' : 'Tie: ' + joinNames(winners.map(function (p) { return p.name; })))
       : winners[0].name + ' wins!';
-    $('overSub').textContent = '"' + game.theme + '" · ' + (game.totalCards - game.deck.length) + ' words played';
+    $('overSub').textContent = tie && canGo
+      ? joinNames(winners.map(function (p) { return p.name; })) + ' are tied at ' + winners[0].score + '.'
+      : '"' + game.theme + '" · ' + (rounds === 1 ? '1 round' : rounds + ' rounds') + (game.sdPlayed ? ' + sudden death' : '') + (game.deck.length ? '' : ' · out of words');
     $('finalList').innerHTML = rankedHTML(false);
-    localStorage.removeItem(LS_GAME);
+    $('tieTip').style.display = tie && canGo ? '' : 'none';
+    $('tieTip').textContent = isTeams()
+      ? 'Sudden death: each team takes one more turn. Most points wins.'
+      : 'Sudden death: ' + joinNames(winners.map(function (p) { return p.name; })) + ' each take one more turn. Most points wins.';
+    $('suddenBtn').style.display = tie && canGo ? '' : 'none';
+    $('moreRoundBtn').style.display = canGo ? '' : 'none';
+    // Only one solid button at a time: the most likely next step.
+    $('moreRoundBtn').className = 'btn' + (tie ? ' light' : '');
+    $('rematchBtn').className = 'btn' + (canGo ? ' light' : '');
+    $('rematchBtn').textContent = canGo ? 'Finish game' : 'New game, same players';
+    if (canGo) { game.roundOver = true; save(LS_GAME, game); }
+    else localStorage.removeItem(LS_GAME);
     show('over');
   }
-  $('rematchBtn').addEventListener('click', function () { game = null; clearThemeSelection(); renderSetup(); show('setup'); });
+  function showOver() { showResults(true); }
+  $('moreRoundBtn').addEventListener('click', function () {
+    game.roundOver = false;
+    game.sd = null;
+    game.sdPlayed = false;
+    game.round = (game.round || 1) + 1;
+    game.roundStart = game.turn;
+    save(LS_GAME, game);
+    showReady();
+  });
+  $('suddenBtn').addEventListener('click', function () {
+    var tied = leaders();
+    var order;
+    if (isTeams()) {
+      var first = game.turn % 2;
+      order = [first, 1 - first];
+    } else {
+      // Tied players go in their usual turn order, starting from whoever is next.
+      var n = game.players.length, start = game.turn % n;
+      order = [];
+      for (var k = 0; k < n; k++) {
+        var p = game.players[(start + k) % n];
+        if (tied.indexOf(p) !== -1) order.push(p.name);
+      }
+    }
+    game.roundOver = false;
+    game.sd = { order: order, i: 0 };
+    save(LS_GAME, game);
+    showReady();
+  });
+  $('rematchBtn').addEventListener('click', function () {
+    if (this.textContent === 'Finish game') { localStorage.removeItem(LS_GAME); showResults(true); return; }
+    game = null; clearThemeSelection(); renderSetup(); show('setup');
+  });
   $('newGameBtn').addEventListener('click', function () {
+    localStorage.removeItem(LS_GAME);
     game = null; setup.players = []; setup.team = {}; clearThemeSelection(); renderSetup(); show('setup');
   });
 
