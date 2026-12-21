@@ -156,19 +156,26 @@
   }
   #modeSeg button.on { background: var(--purple); color: #fff; }
   /* Seconds: the portfolio filter pills */
-  #timeSeg, .opt-seg { display: flex; gap: 10px; }
-  .opt-seg { margin-top: 10px; }
-  #timeSeg button, .opt-seg button, .chip, .pill, .add-pill {
+  #timeSeg { display: flex; gap: 10px; }
+  /* Saved / new words: a compact version of the mode tab bar */
+  .opt-seg {
+    display: flex; gap: 3px; padding: 4px; margin-top: 10px; background: #fff;
+    border: 1.5px solid var(--hairline); border-radius: 12px;
+  }
+  .opt-seg button {
+    flex: 1; padding: 8px 6px; border-radius: 8px; font-family: var(--gs); font-weight: 700; font-size: 14px;
+    color: var(--int-text); transition: background-color .3s, color .3s;
+  }
+  .opt-seg button.on { background: var(--purple); color: #fff; }
+  #timeSeg button, .chip, .pill, .add-pill {
     font-family: var(--gs); font-weight: 600; font-size: 15px; line-height: 1;
     border-radius: 8px; background: var(--int-bg); color: var(--muted); transition: background-color .3s, color .3s;
   }
   #timeSeg button { flex: 1; padding: 13px 0; font-size: 16px; }
-  .opt-seg button { flex: 1; padding: 13px 6px; font-size: 15px; }
-  .opt-seg small { font-weight: 500; opacity: .75; margin-left: 4px; }
-  #timeSeg button.on, .opt-seg button.on { background: var(--purple); color: #fff; }
+  #timeSeg button.on { background: var(--purple); color: #fff; }
   @media (hover: hover) {
-    #timeSeg button:not(.on):hover, .opt-seg button:not(.on):hover, .pill:not(.on):hover, .add-pill:hover { background: var(--int-bg-hover); color: #424242; }
-    #modeSeg button:not(.on):hover { background: var(--int-bg); color: var(--int-text-hover); }
+    #timeSeg button:not(.on):hover, .pill:not(.on):hover, .add-pill:hover { background: var(--int-bg-hover); color: #424242; }
+    #modeSeg button:not(.on):hover, .opt-seg button:not(.on):hover { background: var(--int-bg); color: var(--int-text-hover); }
   }
 
   /* ---------- Player chips ---------- */
@@ -426,7 +433,7 @@
   <label class="field-label">Theme</label>
   <div class="pills" id="themePills"></div>
   <div class="opt-seg" id="wordSeg" style="display:none">
-    <button data-w="saved" id="wordSaved">Use saved words</button>
+    <button data-w="saved" id="wordSaved">Use saved</button>
     <button data-w="new" id="wordNew">Generate new</button>
   </div>
 
@@ -640,7 +647,18 @@
   // ---------- Saved word sets ----------
   // One set per theme (case-insensitive). Every generation for a theme is merged into its set.
   function normTheme(t) { return String(t || '').trim().toLowerCase().replace(/\s+/g, ' '); }
-  function getLibrary() { return load(LS_LIB) || []; }
+  // A built-in "General" set that is always available (it can be added to, but not deleted).
+  var GENERAL_THEME = 'General';
+  var GENERAL_CARDS = [["Airport", ["Plane", "Flight", "Gate", "Luggage", "Travel"]],["Birthday", ["Cake", "Candles", "Party", "Age", "Present"]],["Beach", ["Sand", "Ocean", "Waves", "Sun", "Towel"]],["Coffee", ["Drink", "Caffeine", "Morning", "Cup", "Beans"]],["Dentist", ["Teeth", "Doctor", "Cavity", "Brush", "Floss"]],["Elephant", ["Trunk", "Big", "Gray", "Africa", "Tusk"]],["Firefighter", ["Fire", "Truck", "Hose", "Burn", "Rescue"]],["Guitar", ["Strings", "Music", "Play", "Instrument", "Rock"]],["Hospital", ["Doctor", "Nurse", "Sick", "Patient", "Emergency"]],["Ice cream", ["Cold", "Cone", "Scoop", "Dessert", "Vanilla"]],["Jungle", ["Trees", "Forest", "Tarzan", "Wild", "Rain"]],["Kangaroo", ["Australia", "Hop", "Pouch", "Jump", "Baby"]],["Library", ["Books", "Read", "Quiet", "Borrow", "Shelf"]],["Microwave", ["Heat", "Kitchen", "Food", "Popcorn", "Oven"]],["Nightmare", ["Dream", "Sleep", "Scary", "Bad", "Wake"]],["Octopus", ["Eight", "Arms", "Ocean", "Ink", "Tentacles"]],["Passport", ["Travel", "Country", "Photo", "Border", "Stamp"]],["Rainbow", ["Colors", "Rain", "Sky", "Arc", "Pot of gold"]],["Snowman", ["Snow", "Winter", "Carrot", "Frosty", "Build"]],["Toothbrush", ["Teeth", "Brush", "Paste", "Bathroom", "Clean"]],["Umbrella", ["Rain", "Wet", "Open", "Shade", "Cover"]],["Vampire", ["Blood", "Dracula", "Bite", "Fangs", "Night"]],["Wedding", ["Marry", "Bride", "Groom", "Ring", "Ceremony"]],["Yoga", ["Stretch", "Mat", "Pose", "Exercise", "Breathe"]],["Zoo", ["Animals", "Cage", "Visit", "Lion", "Keeper"]],["Alarm clock", ["Wake", "Morning", "Ring", "Snooze", "Time"]],["Basketball", ["Hoop", "Dribble", "Court", "NBA", "Ball"]],["Camera", ["Photo", "Picture", "Lens", "Flash", "Snap"]],["Dinosaur", ["Extinct", "Fossil", "T-Rex", "Jurassic", "Big"]],["Earthquake", ["Shake", "Ground", "Richter", "Fault", "Disaster"]],["Fireworks", ["Explode", "Sky", "Fourth of July", "Bang", "Colors"]],["Garden", ["Plants", "Flowers", "Grow", "Dirt", "Vegetables"]],["Halloween", ["October", "Costume", "Candy", "Trick", "Pumpkin"]],["Igloo", ["Ice", "Snow", "House", "Eskimo", "Cold"]],["Jellyfish", ["Sting", "Ocean", "Tentacles", "Clear", "Float"]],["Ketchup", ["Tomato", "Red", "Sauce", "Fries", "Heinz"]],["Lighthouse", ["Light", "Ships", "Coast", "Tower", "Beam"]],["Mirror", ["Reflection", "Look", "Glass", "Image", "Bathroom"]],["Netflix", ["Stream", "Movies", "Shows", "Watch", "Binge"]],["Orchestra", ["Music", "Instruments", "Conductor", "Symphony", "Play"]],["Pirate", ["Ship", "Treasure", "Parrot", "Eye patch", "Arr"]],["Queen", ["King", "Royal", "Crown", "England", "Throne"]],["Robot", ["Machine", "Metal", "Artificial", "Beep", "Computer"]],["Sunscreen", ["Sun", "Burn", "SPF", "Lotion", "Beach"]],["Tornado", ["Wind", "Twister", "Storm", "Spin", "Kansas"]],["Unicorn", ["Horn", "Horse", "Magic", "Rainbow", "Mythical"]],["Volcano", ["Lava", "Erupt", "Mountain", "Hot", "Magma"]],["Waterfall", ["Water", "Fall", "River", "Niagara", "Cliff"]],["X-ray", ["Bones", "Doctor", "Picture", "Hospital", "Scan"]],["Yawn", ["Tired", "Mouth", "Sleepy", "Bored", "Open"]],["Zipper", ["Jacket", "Close", "Pants", "Teeth", "Fly"]],["Astronaut", ["Space", "Moon", "NASA", "Rocket", "Suit"]],["Backpack", ["School", "Bag", "Carry", "Straps", "Books"]],["Cactus", ["Desert", "Spikes", "Plant", "Water", "Prickly"]],["Detective", ["Mystery", "Clue", "Solve", "Crime", "Sherlock"]],["Escalator", ["Stairs", "Moving", "Mall", "Up", "Down"]],["Flamingo", ["Pink", "Bird", "Leg", "Stand", "Florida"]],["Gym", ["Exercise", "Workout", "Weights", "Fit", "Treadmill"]],["Hammock", ["Hang", "Relax", "Trees", "Swing", "Nap"]],["Island", ["Water", "Surrounded", "Beach", "Ocean", "Land"]],["Jigsaw puzzle", ["Pieces", "Fit", "Picture", "Edges", "Box"]],["Karaoke", ["Sing", "Song", "Microphone", "Lyrics", "Bar"]],["Lemonade", ["Lemon", "Drink", "Sour", "Sugar", "Stand"]],["Marathon", ["Run", "Miles", "Race", "Long", "26"]],["Nap", ["Sleep", "Short", "Afternoon", "Rest", "Tired"]],["Ostrich", ["Bird", "Fly", "Big", "Sand", "Head"]],["Pancake", ["Breakfast", "Syrup", "Flip", "Flat", "Batter"]],["Quarantine", ["Sick", "Isolate", "Stay", "Home", "Covid"]],["Roller coaster", ["Ride", "Loop", "Theme park", "Scream", "Fast"]],["Sandwich", ["Bread", "Lunch", "Slice", "Meat", "Sub"]],["Tattoo", ["Ink", "Skin", "Needle", "Art", "Permanent"]],["Uber", ["Ride", "Car", "App", "Driver", "Lyft"]],["Vacation", ["Trip", "Holiday", "Travel", "Relax", "Break"]],["Wi-Fi", ["Internet", "Password", "Signal", "Connect", "Router"]],["Yo-yo", ["String", "Toy", "Up", "Down", "Spin"]],["Zombie", ["Undead", "Brains", "Walking", "Dead", "Bite"]],["Avocado", ["Green", "Guacamole", "Toast", "Fruit", "Pit"]],["Bubble", ["Soap", "Blow", "Pop", "Round", "Float"]],["Chess", ["Board", "Checkmate", "King", "Pieces", "Game"]],["Dragon", ["Fire", "Fly", "Mythical", "Wings", "Breathe"]],["Emoji", ["Smile", "Text", "Phone", "Face", "Icon"]],["Ferris wheel", ["Ride", "Round", "Carnival", "High", "Spin"]],["Ghost", ["Spirit", "Boo", "Haunted", "Dead", "Scary"]],["Hiccup", ["Breath", "Stop", "Sound", "Scare", "Water"]],["Instagram", ["Photo", "Post", "App", "Social", "Followers"]],["Juggle", ["Balls", "Throw", "Catch", "Circus", "Many"]],["Kite", ["Fly", "Wind", "String", "Sky", "Tail"]],["Lottery", ["Win", "Ticket", "Money", "Numbers", "Jackpot"]],["Moustache", ["Hair", "Lip", "Face", "Beard", "Shave"]],["Ninja", ["Japan", "Sword", "Stealth", "Black", "Fight"]],["Origami", ["Paper", "Fold", "Japan", "Crane", "Art"]],["Pajamas", ["Sleep", "Night", "Clothes", "Bed", "Comfortable"]],["Quicksand", ["Sink", "Sand", "Trap", "Stuck", "Desert"]],["Recipe", ["Cook", "Ingredients", "Food", "Instructions", "Kitchen"]],["Selfie", ["Photo", "Picture", "Phone", "Camera", "Yourself"]],["Trampoline", ["Jump", "Bounce", "High", "Backyard", "Spring"]],["Video game", ["Play", "Console", "Controller", "Nintendo", "Xbox"]],["Wallet", ["Money", "Cards", "Pocket", "Leather", "Cash"]],["Toaster", ["Bread", "Toast", "Kitchen", "Pop", "Brown"]],["Sneeze", ["Nose", "Bless you", "Achoo", "Cold", "Allergy"]]];
+  function isGeneral(t) { return normTheme(t) === 'general'; }
+  function getLibrary() {
+    var lib = load(LS_LIB) || [];
+    if (!lib.some(function (s) { return isGeneral(s.theme); })) {
+      lib.push({ theme: GENERAL_THEME, builtin: true, createdAt: 0, updatedAt: 0,
+        cards: GENERAL_CARDS.map(function (c) { return { word: c[0], taboo: c[1].slice() }; }) });
+    }
+    return lib;
+  }
   function findSet(theme) {
     var k = normTheme(theme);
     if (!k) return null;
@@ -694,11 +712,14 @@
     input.style.width = Math.ceil(w + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4) + 'px';
   }
   function renderPills() {
-    var lib = getLibrary().slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    var lib = getLibrary().slice().sort(function (a, b) {
+      if (isGeneral(a.theme) !== isGeneral(b.theme)) return isGeneral(a.theme) ? -1 : 1;  // General always first
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
     if (sel && sel !== 'draft' && !findSet(sel)) sel = null;
     var plusSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
     var html = '<button class="add-pill" data-add aria-label="New theme">' + plusSvg +
-      (lib.length || draft !== null ? '' : 'New theme') + '</button>';
+      '</button>';
     if (draft !== null) {
       html += '<label class="pill draft' + (sel === 'draft' ? ' on' : '') + '">' +
         '<input id="draftInput" value="' + esc(draft) + '" placeholder="New theme" maxlength="120" enterkeyhint="done" autocomplete="off"></label>';
@@ -707,7 +728,7 @@
       var on = sel !== 'draft' && normTheme(s.theme) === normTheme(sel);
       return '<button class="pill' + (on ? ' on' : '') + '" data-theme="' + esc(s.theme) + '">' + esc(s.theme) +
         ' <small>' + s.cards.length + '</small>' +
-        '<span class="x" data-del="' + esc(s.theme) + '" role="button" aria-label="Delete saved words for ' + esc(s.theme) + '">×</span>' +
+        (isGeneral(s.theme) ? '' : '<span class="x" data-del="' + esc(s.theme) + '" role="button" aria-label="Delete saved words for ' + esc(s.theme) + '">×</span>') +
         '</button>';
     }).join('');
     $('themePills').innerHTML = html;
@@ -729,8 +750,7 @@
     var set = theme ? findSet(theme) : null;
     $('wordSeg').style.display = set ? '' : 'none';
     if (set) {
-      $('wordSaved').innerHTML = 'Use saved<small>' + set.cards.length + '</small>';
-      $('wordNew').innerHTML = 'Generate ' + CARD_COUNT + ' new';
+      if (!wordSrc) wordSrc = 'saved';
       $('wordSaved').classList.toggle('on', wordSrc === 'saved');
       $('wordNew').classList.toggle('on', wordSrc === 'new');
     }
@@ -740,7 +760,6 @@
       if (teamMembers(0).length < 2 || teamMembers(1).length < 2) need.push('2 players per team');
     } else if (setup.players.length < 2) need.push('at least 2 players');
     if (!theme) need.push('a theme');
-    else if (set && !wordSrc) need.push('saved or new words');
     $('startBtn').disabled = need.length > 0;
     $('startNeed').textContent = need.length ? 'Pick ' + need.join(', ') + ' to start.'
       : (set && wordSrc === 'saved') ? 'Playing ' + set.cards.length + ' saved words.'
