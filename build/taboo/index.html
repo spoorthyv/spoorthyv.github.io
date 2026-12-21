@@ -462,8 +462,8 @@
   </div>
 
   <div class="seg" id="modeSeg" style="margin-top:22px" aria-label="Mode">
-    <button data-m="solo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Solo</button>
     <button data-m="teams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/></svg>Teams</button>
+    <button data-m="solo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Solo</button>
   </div>
 
   <div class="field-head">
@@ -627,7 +627,7 @@
 
   // ---------- State ----------
   var setup = load(LS_SETUP) || { players: [], theme: '', seconds: 60 };
-  setup.mode = setup.mode || 'solo';
+  setup.mode = setup.mode || 'teams';
   setup.team = setup.team || {};                 // player name -> 0 or 1
   setup.teamNames = setup.teamNames || ['Team 1', 'Team 2'];
   var TEAM_COLORS = ['#ff8ef6', '#6fd3ff'];  // Maestro pink, sky
@@ -733,8 +733,11 @@
   var draft = null;   // null = no draft pill; otherwise its text
   var sel = null;     // null, 'draft', or the name of a saved theme
   function currentTheme() { return sel === 'draft' ? (draft || '') : (sel || ''); }
-  // Every visit to the setup screen starts with no theme picked.
-  function clearThemeSelection() { draft = null; sel = null; setup.theme = ''; save(LS_SETUP, setup); }
+  // Every visit to the setup screen starts with the built-in General category picked.
+  function clearThemeSelection() {
+    var g = getLibrary().filter(function (s) { return isGeneral(s.theme); })[0];
+    draft = null; sel = g ? g.theme : null; setup.theme = sel || ''; save(LS_SETUP, setup);
+  }
   function syncTheme() {
     setup.theme = currentTheme();
     save(LS_SETUP, setup);
