@@ -260,9 +260,11 @@
 
   /* ---------- Turn ---------- */
   #turn { padding-top: calc(12px + var(--safe-top)); }
-  .turn-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  /* Equal side columns keep the timer centered however long the name is */
+  .turn-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+  .turn-top > * { min-width: 0; }
   .turn-top .who, .turn-top .pts {
-    font-weight: 600; font-size: 16px; max-width: 34%; overflow: hidden;
+    font-weight: 600; font-size: 16px; overflow: hidden;
     text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums;
   }
   .turn-top .pts { text-align: right; color: var(--muted); }
