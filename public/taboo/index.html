@@ -130,17 +130,15 @@
   .icon-btn.missing .key-dot { display: block; }
 
   /* ---------- Segmented controls (the case study's segmentedNav) ---------- */
-  #modeSeg, .opt-seg {
+  #modeSeg {
     display: flex; gap: 6px; padding: 6px; background: #000;
     border: 1px solid var(--control-border); border-radius: 16px;
   }
-  #modeSeg button, .opt-seg button {
+  #modeSeg button {
     flex: 1; padding: 11px 6px; border-radius: 10px; font-weight: 600; font-size: 16px;
     color: var(--dim); transition: background-color .2s, color .2s;
   }
-  .opt-seg { margin-top: 10px; padding: 4px; gap: 4px; border-radius: 13px; }
-  .opt-seg button { padding: 8px 6px; font-size: 14px; border-radius: 9px; }
-  #modeSeg button.on, .opt-seg button.on { background: var(--violet); color: #fff; }
+  #modeSeg button.on { background: var(--violet); color: #fff; }
   /* Seconds + theme + player pills: the case study's rounded pills */
   #timeSeg { display: flex; gap: 8px; }
   #timeSeg button, .chip, .pill, .add-pill {
@@ -152,7 +150,7 @@
   #timeSeg button.on { background: var(--violet); border-color: var(--violet); color: #fff; }
   @media (hover: hover) {
     #timeSeg button:not(.on):hover, .pill:not(.on):hover, .add-pill:hover { background: #262628; color: #fff; }
-    #modeSeg button:not(.on):hover, .opt-seg button:not(.on):hover { background: var(--hover-bg); color: #fff; }
+    #modeSeg button:not(.on):hover { background: var(--hover-bg); color: #fff; }
   }
 
   /* ---------- Player chips ---------- */
@@ -176,7 +174,9 @@
   .team-box .chip button { color: rgba(18, 13, 34, .6); }
   .team-box .none { color: var(--muted); font-size: 14px; padding: 6px 4px; }
   .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .link-btn { color: var(--crescendo); font-weight: 600; font-size: 15px; padding: 6px 2px; white-space: nowrap; }
+  .link-btn { display: inline-flex; align-items: center; gap: 6px; color: var(--crescendo); font-weight: 600; font-size: 15px; padding: 6px 2px; white-space: nowrap; }
+  .link-btn svg { width: 16px; height: 16px; flex: none; }
+  .link-btn:active { opacity: .6; }
 
   /* ---------- Theme pills ---------- */
   .pills {
@@ -392,12 +392,11 @@
     <button data-m="teams">Two teams</button>
   </div>
 
-  <label class="field-label">Theme</label>
-  <div class="pills" id="themePills"></div>
-  <div class="opt-seg" id="wordSeg" style="display:none">
-    <button data-w="saved" id="wordSaved">Use saved</button>
-    <button data-w="new" id="wordNew">Generate new</button>
+  <div class="field-head">
+    <label class="field-label">Theme</label>
+    <button class="link-btn" id="regenBtn" type="button" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Regenerate</button>
   </div>
+  <div class="pills" id="themePills"></div>
 
   <label class="field-label">Seconds per turn</label>
   <div class="seg" id="timeSeg">
@@ -409,7 +408,7 @@
 
   <div class="field-head">
     <label class="field-label" for="playerInput">Who's playing?</label>
-    <button class="link-btn" id="shuffleTeamsBtn" type="button" style="display:none">Shuffle teams</button>
+    <button class="link-btn" id="shuffleTeamsBtn" type="button" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Shuffle</button>
   </div>
   <form class="row" id="playerForm" autocomplete="off">
     <input class="input" id="playerInput" placeholder="Add a name" maxlength="24" enterkeyhint="done">
@@ -625,11 +624,12 @@
     if (!k) return null;
     return getLibrary().filter(function (s) { return normTheme(s.theme) === k; })[0] || null;
   }
-  function saveToLibrary(theme, cards) {
+  function saveToLibrary(theme, cards, replace) {
     var lib = getLibrary();
     var k = normTheme(theme);
     var set = lib.filter(function (s) { return normTheme(s.theme) === k; })[0];
     if (!set) { set = { theme: theme, cards: [], createdAt: Date.now() }; lib.push(set); }
+    if (replace) set.cards = [];
     var seen = {};
     set.cards.forEach(function (c) { seen[c.word.toLowerCase()] = true; });
     cards.forEach(function (c) {
@@ -655,8 +655,7 @@
   var sel = null;     // null, 'draft', or the name of a saved theme
   function currentTheme() { return sel === 'draft' ? (draft || '') : (sel || ''); }
   // Every visit to the setup screen starts with no theme picked.
-  var wordSrc = null;  // 'saved' or 'new' when the picked theme has saved words
-  function clearThemeSelection() { draft = null; sel = null; wordSrc = null; setup.theme = ''; save(LS_SETUP, setup); }
+  function clearThemeSelection() { draft = null; sel = null; setup.theme = ''; save(LS_SETUP, setup); }
   function syncTheme() {
     setup.theme = currentTheme();
     save(LS_SETUP, setup);
@@ -703,17 +702,10 @@
       p.classList.toggle('on', on);
     }
   }
-  var lastActionTheme = null;
   function renderActions() {
     var theme = currentTheme().trim();
-    if (normTheme(theme) !== lastActionTheme) { wordSrc = null; lastActionTheme = normTheme(theme); }
     var set = theme ? findSet(theme) : null;
-    $('wordSeg').style.display = set ? '' : 'none';
-    if (set) {
-      if (!wordSrc) wordSrc = 'saved';
-      $('wordSaved').classList.toggle('on', wordSrc === 'saved');
-      $('wordNew').classList.toggle('on', wordSrc === 'new');
-    }
+    $('regenBtn').style.display = set ? '' : 'none';
     // What's still missing before the game can start
     var need = [];
     if (setup.mode === 'teams') {
@@ -722,11 +714,15 @@
     if (!theme) need.push('a theme');
     $('startBtn').disabled = need.length > 0;
   }
-  $('wordSeg').addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-w]');
-    if (!b) return;
-    wordSrc = b.dataset.w;
-    renderActions();
+  // Regenerate: replace the picked theme's saved words with 100 fresh ones, then come back here.
+  $('regenBtn').addEventListener('click', function () {
+    var set = findSet(currentTheme());
+    if (!set) return;
+    var key = localStorage.getItem(LS_KEY) || '';
+    if (!key) { setupError('Add your Claude API key first (the key button, top right).'); return openKeySheet(function () { $('regenBtn').click(); }); }
+    if (!confirm('Replace the words for "' + set.theme + '" with ' + CARD_COUNT + ' new ones?')) return;
+    setupError('');
+    generate(set.theme, key, set.cards.map(function (c) { return c.word; }), true);
   });
   $('themePills').addEventListener('click', function (e) {
     var row = $('themePills');
@@ -942,14 +938,12 @@
     var s = readSetup();
     if (!s) return;
     var set = findSet(setup.theme);
-    if (set && wordSrc === 'saved') {
-      // Copy the cards so playing never changes the saved set.
+    if (set) {
+      // Saved words: copy the cards so playing never changes the saved set.
       return startGame(set.theme, set.cards.map(function (c) { return { word: c.word, taboo: c.taboo.slice() }; }));
     }
-    if (set && wordSrc !== 'new') return renderActions();
     if (!s.key) { setupError('Add your Claude API key first (the key button, top right).'); return openKeySheet(function () { $('startBtn').click(); }); }
-    var existing = findSet(setup.theme);
-    generate(setup.theme, s.key, existing ? existing.cards.map(function (c) { return c.word; }) : []);
+    generate(setup.theme, s.key, []);
   });
 
   // ---------- Claude ----------
@@ -995,7 +989,7 @@
     return 'Something went wrong (' + status + '). ' + msg;
   }
 
-  function generate(theme, key, avoid) {
+  function generate(theme, key, avoid, rebuild) {
     $('loadingTheme').textContent = '"' + theme + '"';
     $('loadingCount').textContent = 'Getting started…';
     $('progressBar').style.width = '3%';
@@ -1094,9 +1088,16 @@
         return true;
       });
       if (cards.length < 10) throw new Error('Claude only came back with ' + cards.length + ' words. Try again or broaden the theme.');
-      saveToLibrary(theme, cards);
+      saveToLibrary(theme, cards, rebuild);
       setup.theme = theme;
       save(LS_SETUP, setup);
+      if (rebuild) {
+        // Back to setup with the rebuilt theme still picked.
+        draft = null; sel = theme;
+        renderSetup();
+        show('setup');
+        return;
+      }
       startGame(theme, cards);
     }).catch(function (err) {
       if (err.name === 'AbortError') { show('setup'); return; }
