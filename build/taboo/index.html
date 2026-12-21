@@ -233,7 +233,6 @@
   #setup .spacer { min-height: 44px; }
   .stack { display: flex; flex-direction: column; gap: 8px; }
   .start-box { border-top: 1.5px solid var(--hairline); padding-top: 16px; }
-  .start-need { margin: 0 0 12px; text-align: center; font-size: 14px; color: var(--muted); min-height: 1.4em; }
   .error {
     background: rgba(239, 109, 76, .12); color: #b5422a; padding: 12px 14px; border-radius: 12px;
     margin-top: 18px; font-size: 15px; line-height: 1.5; display: none;
@@ -465,7 +464,6 @@
   <div class="error" id="setupError"></div>
   <div class="spacer"></div>
   <div class="start-box">
-    <p class="start-need" id="startNeed"></p>
     <button class="btn" id="startBtn" disabled>Start game</button>
   </div>
 </section>
@@ -730,7 +728,6 @@
     html += lib.map(function (s) {
       var on = sel !== 'draft' && normTheme(s.theme) === normTheme(sel);
       return '<button class="pill' + (on ? ' on' : '') + '" data-theme="' + esc(s.theme) + '">' + esc(s.theme) +
-        ' <small>' + s.cards.length + '</small>' +
         (isGeneral(s.theme) ? '' : '<span class="x" data-del="' + esc(s.theme) + '" role="button" aria-label="Delete saved words for ' + esc(s.theme) + '">×</span>') +
         '</button>';
     }).join('');
@@ -764,9 +761,6 @@
     } else if (setup.players.length < 2) need.push('at least 2 players');
     if (!theme) need.push('a theme');
     $('startBtn').disabled = need.length > 0;
-    $('startNeed').textContent = need.length ? 'Pick ' + need.join(', ') + ' to start.'
-      : (set && wordSrc === 'saved') ? 'Playing ' + set.cards.length + ' saved words.'
-      : 'Claude will write ' + CARD_COUNT + ' new words.';
   }
   $('wordSeg').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-w]');
