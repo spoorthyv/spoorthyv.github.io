@@ -386,12 +386,16 @@
   /* ---------- Summary ---------- */
   .turn-total { font-family: var(--serif); font-size: 64px; font-weight: 400; color: var(--accent); letter-spacing: 0.4px; line-height: 1.05; margin: 4px 0; }
   .tip { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
-  .result-list { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 8px; }
+  .result-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .result-list li {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px 13px 16px;
     font-weight: 500; font-size: 17px; cursor: pointer; user-select: none;
   }
+  /* Rows tinted by result, so there's colour to show through the glass dock */
+  .result-list li.correct { background: rgba(91, 227, 160, .14); border-color: rgba(91, 227, 160, .28); }
+  .result-list li.taboo { background: rgba(255, 122, 107, .14); border-color: rgba(255, 122, 107, .28); }
+  #summary .spacer { min-height: 8px; }
   .badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
   .badge.correct { color: var(--good); }
   .badge.taboo { color: var(--bad); }
@@ -1427,7 +1431,7 @@
     $('summaryTotal').textContent = fmtPts(pts) + (Math.abs(pts) === 1 ? ' point' : ' points');
     $('resultList').innerHTML = turn.results.length
       ? turn.results.map(function (r, i) {
-          return '<li data-i="' + i + '"><span>' + esc(r.card.word) + '</span><span class="badge ' + r.result + '">' + LABEL[r.result] + '</span></li>';
+          return '<li class="' + r.result + '" data-i="' + i + '"><span>' + esc(r.card.word) + '</span><span class="badge ' + r.result + '">' + LABEL[r.result] + '</span></li>';
         }).join('')
       : '<li class="empty" style="justify-content:center;cursor:default">No words this turn</li>';
   }
